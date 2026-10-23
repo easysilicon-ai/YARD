@@ -1,0 +1,48 @@
+{
+  "date": "2026-09-09T14:09:55Z",
+  "platform": "macOS-15.3.1-arm64-arm-64bit-Mach-O",
+  "python": "3.14.7",
+  "fixture": {
+    "instances": 8193,
+    "symbols": 45062,
+    "statements": 49154,
+    "edges": 90115
+  },
+  "firstIndexMs": 7711.629666853696,
+  "cachedOpenMs": 101.3357499614358,
+  "peakChildRssBytes": 238600192,
+  "latency": {
+    "childrenPage": {
+      "p50Ms": 43.88420912437141,
+      "p95Ms": 46.20504193007946,
+      "maxMs": 46.20729084126651
+    },
+    "instance": {
+      "p50Ms": 40.364000014960766,
+      "p95Ms": 41.541374986991286,
+      "maxMs": 41.817582910880446
+    },
+    "symbolPage": {
+      "p50Ms": 40.50458292476833,
+      "p95Ms": 42.81833302229643,
+      "maxMs": 44.45304092951119
+    },
+    "search": {
+      "p50Ms": 42.74508380331099,
+      "p95Ms": 43.78804215230048,
+      "maxMs": 44.81241712346673
+    },
+    "source": {
+      "p50Ms": 40.27183307334781,
+      "p95Ms": 41.284624952822924,
+      "maxMs": 42.4254999961704
+    }
+  },
+  "limits": {
+    "firstIndexMs": 60000,
+    "cachedOpenMs": 2000,
+    "queryP95Ms": 150,
+    "peakRssBytes": 1073741824
+  },
+  "passed": true
+}

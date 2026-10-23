@@ -1,0 +1,131 @@
+diff --git a/default_config.toml b/default_config.toml
+index 3f06c64..103eac4 100644
+--- a/default_config.toml
++++ b/default_config.toml
+@@ -16,7 +16,7 @@ show_space = true
+ show_unit = true
+ 
+ [layout]
+-show_hierarchy = true
++show_hierarchy = false
+ show_menu = true
+ show_toolbar = true
+ show_ticks = true
+diff --git a/libsurfer/src/view.rs b/libsurfer/src/view.rs
+index 7e5b47f..4173d02 100644
+--- a/libsurfer/src/view.rs
++++ b/libsurfer/src/view.rs
+@@ -83,6 +83,8 @@ impl DrawConfig {
+ }
+ 
+ impl eframe::App for SystemState {
++    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
++
+     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+         #[cfg(feature = "performance_plot")]
+         self.timing.borrow_mut().start_frame();
+diff --git a/libsurfer/src/wasm_api.rs b/libsurfer/src/wasm_api.rs
+index 49b8317..b4d88c1 100644
+--- a/libsurfer/src/wasm_api.rs
++++ b/libsurfer/src/wasm_api.rs
+@@ -79,6 +79,30 @@ impl WebHandle {
+         }
+     }
+ 
++    #[wasm_bindgen]
++    pub fn yard_health(&self) -> String {
++        format!("panicked={} {:?}", self.runner.has_panicked(), self.runner.panic_summary())
++    }
++
++    // An occluded WKWebView may suspend drawing even though its JS timers run.
++    // Drain the same queues as App::ui without drawing or inventing UI state.
++    #[wasm_bindgen]
++    pub fn yard_pump_hidden(&self) {
++        if !web_sys::window().and_then(|w| w.document()).is_some_and(|d| d.hidden()) {
++            return;
++        }
++        if let Some(mut state) = self.runner.app_mut::<SystemState>() {
++            let mut messages = Vec::new();
++            state.push_async_messages(&mut messages);
++            while let Some(message) = messages.pop() { state.update(message); }
++            state.handle_batch_commands();
++            state.handle_wasm_external_messages();
++            if let Some(waves) = state.user.waves.as_ref().and_then(|w| w.inner.as_waves()) {
++                waves.tick();
++            }
++        }
++    }
++
+     /// Call this once from JavaScript to start your app.
+     #[wasm_bindgen]
+     pub async fn start(
+@@ -372,3 +396,69 @@ fn vcd_from_url() -> UrlArgs {
+             .and_then(|p| p.get("startup_commands")),
+     }
+ }
++
++// Yard integration v1, maintained as a small patch against the pinned commit.
++// Queries run on Surfer's frame queue, so data races with rendering are avoided.
++#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
++pub async fn yard_snapshot(include_variables: bool) -> Option<String> {
++    perform_query(Box::new(move |state| {
++        let waves = state.user.waves.as_ref()?;
++        let container = waves.inner.as_waves()?;
++        let selected = waves.focused_item.and_then(|idx| waves.items_tree.get_visible(idx))
++            .and_then(|node| waves.displayed_items.get(&node.item_ref))
++            .and_then(|item| if let DisplayedItem::Variable(v) = item { Some(v.variable_ref.full_path()) } else { None });
++        let displayed: Vec<_> = waves.items_tree.iter_visible().filter_map(|node| {
++            if let Some(DisplayedItem::Variable(v)) = waves.displayed_items.get(&node.item_ref) {
++                Some(serde_json::json!({"id":node.item_ref.0,"path":v.variable_ref.full_path()}))
++            } else { None }
++        }).collect();
++        let variables = if include_variables {
++            container.variables().iter().map(|v| {
++                let meta = container.variable_meta(v).ok();
++                serde_json::json!({"path":v.full_path(),"width":meta.and_then(|m| m.num_bits),"signal":format!("{:?}",container.signal_id(v).ok())})
++            }).collect::<Vec<_>>()
++        } else { vec![] };
++        Some(serde_json::json!({"version":1,"loaded":container.is_fully_loaded(),
++            "variables":variables,"displayed":displayed,"selected":selected,"source":waves.source,
++            "sidePanelVisible":state.show_hierarchy(),
++            "cursor":waves.cursor.as_ref().map(ToString::to_string),
++            "timescale":serde_json::to_value(container.metadata().timescale).ok(),
++            "maxTime":container.max_timestamp().map(|t| t.to_string()),
++            "viewports":waves.viewports}).to_string())
++    })).await
++}
++
++#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
++pub async fn yard_command(request: String) -> Result<(), JsError> {
++    let value: serde_json::Value = serde_json::from_str(&request)?;
++    let action = value["action"].as_str().unwrap_or("").to_string();
++    if action == "cursor" {
++        let tick = value["tick"].as_str().ok_or_else(|| JsError::new("tick must be a decimal string"))?;
++        let time: BigInt = tick.parse().map_err(|_| JsError::new("invalid integer tick"))?;
++        MESSAGE_QUEUE.lock().await.push(Message::CursorSet(time));
++    } else if action == "viewport" {
++        let start: BigInt = value["start"].as_str().unwrap_or("").parse().map_err(|_| JsError::new("invalid start"))?;
++        let end: BigInt = value["end"].as_str().unwrap_or("").parse().map_err(|_| JsError::new("invalid end"))?;
++        MESSAGE_QUEUE.lock().await.push(Message::ZoomToRange { start, end, viewport_idx: 0 });
++    } else {
++        let path: Vec<String> = serde_json::from_value(value["path"].clone())?;
++        let message = perform_query(Box::new(move |state| {
++            let waves = state.user.waves.as_ref()?;
++            let container = waves.inner.as_waves()?;
++            match action.as_str() {
++                "add" => container.variables().into_iter().find(|v| v.full_path() == path)
++                    .map(|v| serde_json::json!({"AddVariables":[v]}).to_string()),
++                "focus" => waves.items_tree.iter_visible().enumerate().find_map(|(idx, node)| {
++                    if let Some(DisplayedItem::Variable(v)) = waves.displayed_items.get(&node.item_ref)
++                        && v.variable_ref.full_path() == path {
++                        Some(serde_json::json!({"FocusItem":idx}).to_string())
++                    } else { None }
++                }),
++                _ => None,
++            }
++        })).await.ok_or_else(|| JsError::new("Signal or operation not available"))?;
++        MESSAGE_QUEUE.lock().await.push(serde_json::from_str(&message)?);
++    }
++    try_repaint();
++    Ok(())
++}

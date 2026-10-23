@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "Counter lanes · 双向导航示例",
+  "root": ".",
+  "verilator": "../../../verilator/bin/verilator",
+  "top": "tb",
+  "filelists": ["files.f"],
+  "sources": [],
+  "include_dirs": [],
+  "defines": [],
+  "parameters": {},
+  "flags": ["--timing", "-Wno-fatal"],
+  "waveform": ".yard/run/wave.fst"
+}

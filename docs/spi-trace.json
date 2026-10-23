@@ -1,0 +1,6912 @@
+{
+  "root": "22b2b0414e16577ec802260a",
+  "direction": "drivers",
+  "edges": [
+    {
+      "id": "21cf9c628b5837deb265cda1",
+      "source": "c97ba611e1f1f2fface9259e",
+      "target": "22b2b0414e16577ec802260a",
+      "statement": "ae1bc2322e6d257f7a543154",
+      "kind": "port",
+      "depth": 1,
+      "cycle": false
+    },
+    {
+      "id": "6f0c400f66637222a6d5db28",
+      "source": "cc31f2a9e61397b9ac36bf77",
+      "target": "c97ba611e1f1f2fface9259e",
+      "statement": "f18378fe15797d55e183700a",
+      "kind": "port",
+      "depth": 2,
+      "cycle": false
+    },
+    {
+      "id": "3ad60d2b38b0f1da1eb1203e",
+      "source": "4b494541bffdd1f169eba8c6",
+      "target": "cc31f2a9e61397b9ac36bf77",
+      "statement": "06f9ac171257fec3d619d054",
+      "kind": "data",
+      "depth": 3,
+      "cycle": false
+    },
+    {
+      "id": "4e3e2fd71e911252124260cc",
+      "source": "383100e7b71dc96cea4e032e",
+      "target": "cc31f2a9e61397b9ac36bf77",
+      "statement": "06f9ac171257fec3d619d054",
+      "kind": "data",
+      "depth": 3,
+      "cycle": false
+    },
+    {
+      "id": "a2eb556f013f7871d033eea1",
+      "source": null,
+      "target": "4b494541bffdd1f169eba8c6",
+      "statement": "10545876bf53fbcb69be9370",
+      "kind": "data",
+      "depth": 4,
+      "cycle": false
+    },
+    {
+      "id": "8713b16169be69396ea6427a",
+      "source": "2e0f457b658e826a45da2513",
+      "target": "4b494541bffdd1f169eba8c6",
+      "statement": "d9f904fc87e87c3abc65aff3",
+      "kind": "data",
+      "depth": 4,
+      "cycle": false
+    },
+    {
+      "id": "9646b2be6298b5e93ee99517",
+      "source": "64dcc878e0cf27dfabcd5cce",
+      "target": "383100e7b71dc96cea4e032e",
+      "statement": "e4088a2904b6d96f2bafda1f",
+      "kind": "port",
+      "depth": 4,
+      "cycle": false
+    },
+    {
+      "id": "7761f85fe62c806226459f69",
+      "source": "4b494541bffdd1f169eba8c6",
+      "target": "2e0f457b658e826a45da2513",
+      "statement": "0d9dacf5802554332d421be1",
+      "kind": "data",
+      "depth": 5,
+      "cycle": true
+    },
+    {
+      "id": "2329f8c163783f4849538602",
+      "source": "a373ed1a20aabead1d014681",
+      "target": "2e0f457b658e826a45da2513",
+      "statement": "613f7c7903591d4a0e191260",
+      "kind": "data",
+      "depth": 5,
+      "cycle": false
+    },
+    {
+      "id": "9dfa943ca8ee0bd4bf645fa7",
+      "source": "a373ed1a20aabead1d014681",
+      "target": "2e0f457b658e826a45da2513",
+      "statement": "7684351abf88c2bd2791e709",
+      "kind": "data",
+      "depth": 5,
+      "cycle": false
+    },
+    {
+      "id": "9b18718ec1b212a2e1f81240",
+      "source": "a373ed1a20aabead1d014681",
+      "target": "2e0f457b658e826a45da2513",
+      "statement": "c06ddb919d28bbc1937de622",
+      "kind": "data",
+      "depth": 5,
+      "cycle": false
+    },
+    {
+      "id": "1cfd5e54815bbd9db2a72d9a",
+      "source": "4b494541bffdd1f169eba8c6",
+      "target": "2e0f457b658e826a45da2513",
+      "statement": "d887422c097bb3152850aa22",
+      "kind": "data",
+      "depth": 5,
+      "cycle": true
+    },
+    {
+      "id": "76d98be745002cea81d50342",
+      "source": "383100e7b71dc96cea4e032e",
+      "target": "2e0f457b658e826a45da2513",
+      "statement": "d887422c097bb3152850aa22",
+      "kind": "data",
+      "depth": 5,
+      "cycle": false
+    },
+    {
+      "id": "7b23de93dd818580bc261414",
+      "source": "1a9ca1aabe1f24292f286418",
+      "target": "64dcc878e0cf27dfabcd5cce",
+      "statement": "ec91b3b86d3d28e3e497da2f",
+      "kind": "data",
+      "depth": 5,
+      "cycle": false
+    },
+    {
+      "id": "9215f49d68df861898200de7",
+      "source": "6e348aaf08bfb152c42232b6",
+      "target": "64dcc878e0cf27dfabcd5cce",
+      "statement": "ec91b3b86d3d28e3e497da2f",
+      "kind": "data",
+      "depth": 5,
+      "cycle": false
+    },
+    {
+      "id": "dd3acc20b675c1c51b4b506a",
+      "source": "714410e0f043d25448423380",
+      "target": "64dcc878e0cf27dfabcd5cce",
+      "statement": "ec91b3b86d3d28e3e497da2f",
+      "kind": "data",
+      "depth": 5,
+      "cycle": false
+    },
+    {
+      "id": "3050e0f9deecd2e259004500",
+      "source": "6e2f5cd14512f11016f7c22a",
+      "target": "a373ed1a20aabead1d014681",
+      "statement": "e5d21f2a53ce90e81f4143dd",
+      "kind": "port",
+      "depth": 6,
+      "cycle": false
+    },
+    {
+      "id": "62b54471a43991237879fec6",
+      "source": "30628a484173286ffcf9fa6f",
+      "target": "1a9ca1aabe1f24292f286418",
+      "statement": "4b23ac9d98133df039f94b10",
+      "kind": "port",
+      "depth": 6,
+      "cycle": false
+    },
+    {
+      "id": "0c8e63e055aefc320acdc7cf",
+      "source": null,
+      "target": "6e348aaf08bfb152c42232b6",
+      "statement": "4550ee1c6072d8f30584e98e",
+      "kind": "data",
+      "depth": 6,
+      "cycle": false
+    },
+    {
+      "id": "52d68fd881a821e4ba4ca658",
+      "source": null,
+      "target": "6e348aaf08bfb152c42232b6",
+      "statement": "5b19939ace511061ca5969a6",
+      "kind": "data",
+      "depth": 6,
+      "cycle": false
+    },
+    {
+      "id": "7f68603aa4d381b9ff5c98b0",
+      "source": null,
+      "target": "6e348aaf08bfb152c42232b6",
+      "statement": "a9345e2e2610d59726e8e1ce",
+      "kind": "data",
+      "depth": 6,
+      "cycle": false
+    },
+    {
+      "id": "c452c69f4853dd86bd729de3",
+      "source": "ecd281902a4f256083aa5c93",
+      "target": "714410e0f043d25448423380",
+      "statement": "5566cf846d86fc2b04b78991",
+      "kind": "port",
+      "depth": 6,
+      "cycle": false
+    },
+    {
+      "id": "9f3f6849b95962791bce3fdc",
+      "source": "8293b39f140bb889131d72a4",
+      "target": "6e2f5cd14512f11016f7c22a",
+      "statement": "09ebfbfa7891024215e8b945",
+      "kind": "data",
+      "depth": 7,
+      "cycle": false
+    },
+    {
+      "id": "824051f060e37094795d50f4",
+      "source": null,
+      "target": "6e2f5cd14512f11016f7c22a",
+      "statement": "2f48f3004718c92a1a96e4be",
+      "kind": "data",
+      "depth": 7,
+      "cycle": false
+    },
+    {
+      "id": "3d1ab72630ab8413a90f6aaf",
+      "source": "2e683f70829eee6f949020f1",
+      "target": "6e2f5cd14512f11016f7c22a",
+      "statement": "8a3a374a453aa75a303dfab4",
+      "kind": "data",
+      "depth": 7,
+      "cycle": false
+    },
+    {
+      "id": "ee6664b0722ef0674db0e0b6",
+      "source": null,
+      "target": "6e2f5cd14512f11016f7c22a",
+      "statement": "96b62a6298075a9a359facfd",
+      "kind": "data",
+      "depth": 7,
+      "cycle": false
+    },
+    {
+      "id": "010e796bae6498f23d28b3a1",
+      "source": null,
+      "target": "6e2f5cd14512f11016f7c22a",
+      "statement": "ae9200966375230c5bc0a652",
+      "kind": "data",
+      "depth": 7,
+      "cycle": false
+    },
+    {
+      "id": "b752b8b31c967db18af18e6a",
+      "source": "08692da284fe82b1041a3723",
+      "target": "6e2f5cd14512f11016f7c22a",
+      "statement": "e3b1437f854b3f72737717ca",
+      "kind": "data",
+      "depth": 7,
+      "cycle": false
+    },
+    {
+      "id": "cb20a96ef80302feb6050e00",
+      "source": "383c856eeaad02103e2fca48",
+      "target": "30628a484173286ffcf9fa6f",
+      "statement": "c6ac0a38183000623e5c06a0",
+      "kind": "port",
+      "depth": 7,
+      "cycle": false
+    },
+    {
+      "id": "b43e91b8811f6839eb509b1b",
+      "source": "a1fdba4462260cd21715ea8a",
+      "target": "ecd281902a4f256083aa5c93",
+      "statement": "c614cd4d1f071536663eb849",
+      "kind": "port",
+      "depth": 7,
+      "cycle": false
+    },
+    {
+      "id": "966afa7448d2c4430ec32261",
+      "source": "324ff3078700fba226fcfff8",
+      "target": "8293b39f140bb889131d72a4",
+      "statement": "c1365fea8ae4d02c69ab8858",
+      "kind": "port",
+      "depth": 8,
+      "cycle": false
+    },
+    {
+      "id": "bd99231c53af975149597dcb",
+      "source": "fb7b4d17055b74cb9d632889",
+      "target": "2e683f70829eee6f949020f1",
+      "statement": "40228bb2bb0c29eb95336e6f",
+      "kind": "port",
+      "depth": 8,
+      "cycle": false
+    },
+    {
+      "id": "988c27fb9554329b1b8c93da",
+      "source": "a81db011ec17634e4483551b",
+      "target": "08692da284fe82b1041a3723",
+      "statement": "d526017aec0e19ff2682279f",
+      "kind": "port",
+      "depth": 8,
+      "cycle": false
+    },
+    {
+      "id": "34d8681b816e20827bbab769",
+      "source": null,
+      "target": "383c856eeaad02103e2fca48",
+      "statement": "3aa5027aa94e705e31f1e0b0",
+      "kind": "data",
+      "depth": 8,
+      "cycle": false
+    },
+    {
+      "id": "9355ae54acceece10425b62d",
+      "source": null,
+      "target": "383c856eeaad02103e2fca48",
+      "statement": "3be96717a943cfea53d0e43a",
+      "kind": "data",
+      "depth": 8,
+      "cycle": false
+    },
+    {
+      "id": "024e11a3168f309f4cf299f8",
+      "source": "63d54930c32eb72ef9f88be6",
+      "target": "383c856eeaad02103e2fca48",
+      "statement": "4e75c145135854fcdea3f80a",
+      "kind": "data",
+      "depth": 8,
+      "cycle": false
+    },
+    {
+      "id": "96003ddb7af5a72965a47393",
+      "source": null,
+      "target": "383c856eeaad02103e2fca48",
+      "statement": "6728bbfff80d648e837ad067",
+      "kind": "data",
+      "depth": 8,
+      "cycle": false
+    },
+    {
+      "id": "ee3137827ab08bcddd0ab93e",
+      "source": null,
+      "target": "a1fdba4462260cd21715ea8a",
+      "statement": "1b32d5c408cd5d8a9b5a40ce",
+      "kind": "data",
+      "depth": 8,
+      "cycle": false
+    },
+    {
+      "id": "c448ef76ff5f01c43d8203fe",
+      "source": "63d54930c32eb72ef9f88be6",
+      "target": "a1fdba4462260cd21715ea8a",
+      "statement": "31d0877b6130a9a64fbb7f48",
+      "kind": "data",
+      "depth": 8,
+      "cycle": false
+    },
+    {
+      "id": "ba494d3afe2f0a70a9513df1",
+      "source": null,
+      "target": "a1fdba4462260cd21715ea8a",
+      "statement": "64fa5f6282dc2f42f3368567",
+      "kind": "data",
+      "depth": 8,
+      "cycle": false
+    },
+    {
+      "id": "616f66f1b9bd58bd48f086d1",
+      "source": null,
+      "target": "a1fdba4462260cd21715ea8a",
+      "statement": "6e3a28127b0ad9d104f1fb7c",
+      "kind": "data",
+      "depth": 8,
+      "cycle": false
+    },
+    {
+      "id": "d1224ed56cf32b3aff41dde6",
+      "source": "55ae02c8056eed862e88f031",
+      "target": "324ff3078700fba226fcfff8",
+      "statement": "42352da68c80c9ecabf24b81",
+      "kind": "port",
+      "depth": 9,
+      "cycle": false
+    },
+    {
+      "id": "6887c1d4381254da99dc4ead",
+      "source": "7ed8d25220bbaeadfe30c40c",
+      "target": "fb7b4d17055b74cb9d632889",
+      "statement": "1c5c0c218be85d55b1d1f484",
+      "kind": "port",
+      "depth": 9,
+      "cycle": false
+    },
+    {
+      "id": "af0c193b5cc9746be9a400bf",
+      "source": "c9d9d019a56cdb6e98228010",
+      "target": "a81db011ec17634e4483551b",
+      "statement": "9dca9a3bb9629e35d5356a19",
+      "kind": "port",
+      "depth": 9,
+      "cycle": false
+    },
+    {
+      "id": "0c2b77d9f1f6e56bceb4db69",
+      "source": "6e9ba95fe48ef22802b4d34f",
+      "target": "63d54930c32eb72ef9f88be6",
+      "statement": "6a202022141d35ea5cc68d4f",
+      "kind": "port",
+      "depth": 9,
+      "cycle": false
+    },
+    {
+      "id": "51bb43600c850da69126e027",
+      "source": "0da4f6c500a658d25c152570",
+      "target": "55ae02c8056eed862e88f031",
+      "statement": "e7a2f8d9edec7f42eb24d92c",
+      "kind": "data",
+      "depth": 10,
+      "cycle": false
+    },
+    {
+      "id": "acc00302612303db92f5a50c",
+      "source": "f2897a874e1287a06d5d850c",
+      "target": "55ae02c8056eed862e88f031",
+      "statement": "e7a2f8d9edec7f42eb24d92c",
+      "kind": "data",
+      "depth": 10,
+      "cycle": false
+    },
+    {
+      "id": "c337c971ba0ae85438877901",
+      "source": null,
+      "target": "7ed8d25220bbaeadfe30c40c",
+      "statement": "02c976f67de9fa9c475f6e91",
+      "kind": "data",
+      "depth": 10,
+      "cycle": false
+    },
+    {
+      "id": "53bc433af48afab30f9bf7c1",
+      "source": "63d54930c32eb72ef9f88be6",
+      "target": "7ed8d25220bbaeadfe30c40c",
+      "statement": "3ce6826d0c55467812c73592",
+      "kind": "data",
+      "depth": 10,
+      "cycle": false
+    },
+    {
+      "id": "56915d92d2e727bddea6ffdf",
+      "source": null,
+      "target": "c9d9d019a56cdb6e98228010",
+      "statement": "2b30e088c6d9877dc3325f34",
+      "kind": "data",
+      "depth": 10,
+      "cycle": false
+    },
+    {
+      "id": "3112ce0fd7850eee9f5ba7e0",
+      "source": "63d54930c32eb72ef9f88be6",
+      "target": "c9d9d019a56cdb6e98228010",
+      "statement": "fe1c19d4efaf28d6027ba34d",
+      "kind": "data",
+      "depth": 10,
+      "cycle": false
+    },
+    {
+      "id": "618333854e235653013fc40c",
+      "source": null,
+      "target": "0da4f6c500a658d25c152570",
+      "statement": "080a9faf18c393d30e40760e",
+      "kind": "data",
+      "depth": 11,
+      "cycle": false
+    },
+    {
+      "id": "64991755ed8125a8fa778c07",
+      "source": "0da4f6c500a658d25c152570",
+      "target": "0da4f6c500a658d25c152570",
+      "statement": "2c50a9c0c5ea42a284ac0cbb",
+      "kind": "data",
+      "depth": 11,
+      "cycle": true
+    },
+    {
+      "id": "ffa5ab6ba0a2dfa1a16ef517",
+      "source": null,
+      "target": "0da4f6c500a658d25c152570",
+      "statement": "373719b0b85f292670768612",
+      "kind": "data",
+      "depth": 11,
+      "cycle": false
+    },
+    {
+      "id": "f4cb828edad9ebe6bbc84cce",
+      "source": null,
+      "target": "0da4f6c500a658d25c152570",
+      "statement": "b2bb5fd6c6d1a6f65bba6709",
+      "kind": "data",
+      "depth": 11,
+      "cycle": false
+    },
+    {
+      "id": "0e0cf3b66238b8c2bf3652d5",
+      "source": "1fb3c7c2fa6d40421055486c",
+      "target": "f2897a874e1287a06d5d850c",
+      "statement": "3b37772e4eee09fafc29c86f",
+      "kind": "data",
+      "depth": 11,
+      "cycle": false
+    },
+    {
+      "id": "af97d7179becc83e3576ab17",
+      "source": "377931b3301005adf5f36190",
+      "target": "f2897a874e1287a06d5d850c",
+      "statement": "50bcdd07123d3cad48774419",
+      "kind": "data",
+      "depth": 11,
+      "cycle": false
+    },
+    {
+      "id": "e0464d6edbeb8a7743b0145d",
+      "source": "0d8162ea72eca87e8321ac89",
+      "target": "f2897a874e1287a06d5d850c",
+      "statement": "50bcdd07123d3cad48774419",
+      "kind": "data",
+      "depth": 11,
+      "cycle": false
+    },
+    {
+      "id": "eb24e7335a511ed360fa2667",
+      "source": "1fb3c7c2fa6d40421055486c",
+      "target": "1fb3c7c2fa6d40421055486c",
+      "statement": "6bcb07e1f6cc9473441c71c7",
+      "kind": "data",
+      "depth": 12,
+      "cycle": true
+    },
+    {
+      "id": "2ca08ef6c0c250f6cc8b6c87",
+      "source": null,
+      "target": "1fb3c7c2fa6d40421055486c",
+      "statement": "a53c611903966776935d6112",
+      "kind": "data",
+      "depth": 12,
+      "cycle": false
+    },
+    {
+      "id": "e342885779fd10973953da7d",
+      "source": null,
+      "target": "377931b3301005adf5f36190",
+      "statement": "04b4b5c72cb23b1f6f8d84d9",
+      "kind": "data",
+      "depth": 12,
+      "cycle": false
+    },
+    {
+      "id": "cdc88f180ff7d394c5d257c6",
+      "source": null,
+      "target": "377931b3301005adf5f36190",
+      "statement": "52f37c7a26eab0081a3a2cd4",
+      "kind": "data",
+      "depth": 12,
+      "cycle": false
+    },
+    {
+      "id": "fbde0eb413e2552a5cbfc621",
+      "source": "377931b3301005adf5f36190",
+      "target": "377931b3301005adf5f36190",
+      "statement": "6bac2fc59c9a1a1f29c0968d",
+      "kind": "data",
+      "depth": 12,
+      "cycle": true
+    },
+    {
+      "id": "d9200c75188f7ab1120aa6ef",
+      "source": null,
+      "target": "377931b3301005adf5f36190",
+      "statement": "79492e60217872c83d3e6026",
+      "kind": "data",
+      "depth": 12,
+      "cycle": false
+    },
+    {
+      "id": "a50ca5a07b94990c7de3af52",
+      "source": "84dfde60decb27821dea7cd1",
+      "target": "0d8162ea72eca87e8321ac89",
+      "statement": "6f9337801107b92ae7f014a6",
+      "kind": "port",
+      "depth": 12,
+      "cycle": false
+    }
+  ],
+  "statements": {
+    "ae1bc2322e6d257f7a543154": {
+      "id": "ae1bc2322e6d257f7a543154",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 369,
+        "column": 10,
+        "endLine": 369,
+        "endColumn": 18
+      },
+      "text": ".spi_sdo0               ( spi_sdo0               ),",
+      "reads": [
+        "c97ba611e1f1f2fface9259e"
+      ],
+      "writes": [
+        "22b2b0414e16577ec802260a"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "spi_sdo0",
+        "direction": "OUTPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "2d0c0f8985d473f987eb1880",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_sdo0"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "f18378fe15797d55e183700a": {
+      "id": "f18378fe15797d55e183700a",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "PORT",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 117,
+        "column": 6,
+        "endLine": 117,
+        "endColumn": 10
+      },
+      "text": ".sdo0           ( spi_sdo0         ),",
+      "reads": [
+        "cc31f2a9e61397b9ac36bf77"
+      ],
+      "writes": [
+        "c97ba611e1f1f2fface9259e"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "sdo0",
+        "direction": "OUTPUT",
+        "parent": "2d0c0f8985d473f987eb1880",
+        "child": "f8ae3cdb862565606792d42b",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_sdo0"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "06f9ac171257fec3d619d054": {
+      "id": "06f9ac171257fec3d619d054",
+      "instance": "f8ae3cdb862565606792d42b",
+      "kind": "ASSIGNW",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 42,
+        "column": 15,
+        "endLine": 42,
+        "endColumn": 16
+      },
+      "text": "assign sdo0 = (en_quad_in) ? data_int[28] : data_int[31];",
+      "reads": [
+        "383100e7b71dc96cea4e032e",
+        "4b494541bffdd1f169eba8c6"
+      ],
+      "writes": [
+        "cc31f2a9e61397b9ac36bf77"
+      ],
+      "controls": [],
+      "expression": {
+        "kind": "ASSIGNW",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "COND",
+            "name": "",
+            "condp": [
+              {
+                "kind": "VARREF",
+                "name": "en_quad_in"
+              }
+            ],
+            "thenp": [
+              {
+                "kind": "SEL",
+                "name": "",
+                "fromp": [
+                  {
+                    "kind": "VARREF",
+                    "name": "data_int"
+                  }
+                ],
+                "lsbp": [
+                  {
+                    "kind": "CONST",
+                    "name": "5'h1c"
+                  }
+                ],
+                "width": 1
+              }
+            ],
+            "elsep": [
+              {
+                "kind": "SEL",
+                "name": "",
+                "fromp": [
+                  {
+                    "kind": "VARREF",
+                    "name": "data_int"
+                  }
+                ],
+                "lsbp": [
+                  {
+                    "kind": "CONST",
+                    "name": "5'h1f"
+                  }
+                ],
+                "width": 1
+              }
+            ]
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "sdo0"
+          }
+        ]
+      },
+      "boundaries": [
+        "slice/index retained; dependency is at signal granularity"
+      ],
+      "semantics": "static-candidate"
+    },
+    "10545876bf53fbcb69be9370": {
+      "id": "10545876bf53fbcb69be9370",
+      "instance": "f8ae3cdb862565606792d42b",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 118,
+        "column": 20,
+        "endLine": 118,
+        "endColumn": 22
+      },
+      "text": "data_int     <= 'h0;",
+      "reads": [],
+      "writes": [
+        "4b494541bffdd1f169eba8c6"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rstn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "948a65819d1836ff9383e975",
+            "be6345d35b367466abd98b29"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "NOT",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rstn"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "be6345d35b367466abd98b29"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "32'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_int"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "d9f904fc87e87c3abc65aff3": {
+      "id": "d9f904fc87e87c3abc65aff3",
+      "instance": "f8ae3cdb862565606792d42b",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 125,
+        "column": 20,
+        "endLine": 125,
+        "endColumn": 22
+      },
+      "text": "data_int     <= data_int_next;",
+      "reads": [
+        "2e0f457b658e826a45da2513"
+      ],
+      "writes": [
+        "4b494541bffdd1f169eba8c6"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rstn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "948a65819d1836ff9383e975",
+            "be6345d35b367466abd98b29"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "NOT",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rstn"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "be6345d35b367466abd98b29"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_int_next"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_int"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "e4088a2904b6d96f2bafda1f": {
+      "id": "e4088a2904b6d96f2bafda1f",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "PORT",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 121,
+        "column": 6,
+        "endLine": 121,
+        "endColumn": 16
+      },
+      "text": ".en_quad_in     ( en_quad          ),",
+      "reads": [
+        "64dcc878e0cf27dfabcd5cce"
+      ],
+      "writes": [
+        "383100e7b71dc96cea4e032e"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "en_quad_in",
+        "direction": "INPUT",
+        "parent": "2d0c0f8985d473f987eb1880",
+        "child": "f8ae3cdb862565606792d42b",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "en_quad"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "0d9dacf5802554332d421be1": {
+      "id": "0d9dacf5802554332d421be1",
+      "instance": "f8ae3cdb862565606792d42b",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 65,
+        "column": 19,
+        "endLine": 65,
+        "endColumn": 20
+      },
+      "text": "data_int_next = data_int;",
+      "reads": [
+        "4b494541bffdd1f169eba8c6"
+      ],
+      "writes": [
+        "2e0f457b658e826a45da2513"
+      ],
+      "controls": [],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_int"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_int_next"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "613f7c7903591d4a0e191260": {
+      "id": "613f7c7903591d4a0e191260",
+      "instance": "f8ae3cdb862565606792d42b",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 74,
+        "column": 25,
+        "endLine": 74,
+        "endColumn": 26
+      },
+      "text": "data_int_next = data;",
+      "reads": [
+        "a373ed1a20aabead1d014681"
+      ],
+      "writes": [
+        "2e0f457b658e826a45da2513"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "tx_CS"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "590e7689871b20820194b9d7"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "ENUMITEMREF",
+              "name": "IDLE"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "en"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "data_valid"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "25cb523acbf77819ab0ed1ae",
+            "72cbf385efb5680adfca5cd8"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_int_next"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "7684351abf88c2bd2791e709": {
+      "id": "7684351abf88c2bd2791e709",
+      "instance": "f8ae3cdb862565606792d42b",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 91,
+        "column": 29,
+        "endLine": 91,
+        "endColumn": 30
+      },
+      "text": "data_int_next = data;",
+      "reads": [
+        "a373ed1a20aabead1d014681"
+      ],
+      "writes": [
+        "2e0f457b658e826a45da2513"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "tx_CS"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "590e7689871b20820194b9d7"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "ENUMITEMREF",
+              "name": "TRANSMIT"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "tx_edge"
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "0c038ba760bc1b6aaf020897"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "tx_done"
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "77e1991bdc1cb620e06ff2e8"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "en"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "data_valid"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "25cb523acbf77819ab0ed1ae",
+            "72cbf385efb5680adfca5cd8"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_int_next"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "c06ddb919d28bbc1937de622": {
+      "id": "c06ddb919d28bbc1937de622",
+      "instance": "f8ae3cdb862565606792d42b",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 100,
+        "column": 29,
+        "endLine": 100,
+        "endColumn": 30
+      },
+      "text": "data_int_next = data;",
+      "reads": [
+        "a373ed1a20aabead1d014681"
+      ],
+      "writes": [
+        "2e0f457b658e826a45da2513"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "tx_CS"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "590e7689871b20820194b9d7"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "ENUMITEMREF",
+              "name": "TRANSMIT"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "tx_edge"
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "0c038ba760bc1b6aaf020897"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "tx_done"
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "77e1991bdc1cb620e06ff2e8"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "reg_done"
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "3cd4463221ff35646464349f"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "data_valid"
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "72cbf385efb5680adfca5cd8"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_int_next"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "d887422c097bb3152850aa22": {
+      "id": "d887422c097bb3152850aa22",
+      "instance": "f8ae3cdb862565606792d42b",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 85,
+        "column": 25,
+        "endLine": 85,
+        "endColumn": 26
+      },
+      "text": "data_int_next = (en_quad_in) ? {data_int[27:0],4'b0000} : {data_int[30:0],1'b0};",
+      "reads": [
+        "383100e7b71dc96cea4e032e",
+        "4b494541bffdd1f169eba8c6"
+      ],
+      "writes": [
+        "2e0f457b658e826a45da2513"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "tx_CS"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "590e7689871b20820194b9d7"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "ENUMITEMREF",
+              "name": "TRANSMIT"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "tx_edge"
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "0c038ba760bc1b6aaf020897"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "COND",
+            "name": "",
+            "condp": [
+              {
+                "kind": "VARREF",
+                "name": "en_quad_in"
+              }
+            ],
+            "thenp": [
+              {
+                "kind": "REPLICATE",
+                "name": "",
+                "srcp": [
+                  {
+                    "kind": "CONCAT",
+                    "name": "",
+                    "lhsp": [
+                      {
+                        "kind": "SEL",
+                        "name": "",
+                        "fromp": [
+                          {
+                            "kind": "VARREF",
+                            "name": "data_int"
+                          }
+                        ],
+                        "lsbp": [
+                          {
+                            "kind": "CONST",
+                            "name": "5'h0"
+                          }
+                        ],
+                        "width": 28
+                      }
+                    ],
+                    "rhsp": [
+                      {
+                        "kind": "CONST",
+                        "name": "4'h0"
+                      }
+                    ]
+                  }
+                ],
+                "countp": [
+                  {
+                    "kind": "CONST",
+                    "name": "32'h1"
+                  }
+                ]
+              }
+            ],
+            "elsep": [
+              {
+                "kind": "REPLICATE",
+                "name": "",
+                "srcp": [
+                  {
+                    "kind": "CONCAT",
+                    "name": "",
+                    "lhsp": [
+                      {
+                        "kind": "SEL",
+                        "name": "",
+                        "fromp": [
+                          {
+                            "kind": "VARREF",
+                            "name": "data_int"
+                          }
+                        ],
+                        "lsbp": [
+                          {
+                            "kind": "CONST",
+                            "name": "5'h0"
+                          }
+                        ],
+                        "width": 31
+                      }
+                    ],
+                    "rhsp": [
+                      {
+                        "kind": "CONST",
+                        "name": "1'h0"
+                      }
+                    ]
+                  }
+                ],
+                "countp": [
+                  {
+                    "kind": "CONST",
+                    "name": "32'h1"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_int_next"
+          }
+        ]
+      },
+      "boundaries": [
+        "slice/index retained; dependency is at signal granularity"
+      ],
+      "semantics": "static-candidate"
+    },
+    "ec91b3b86d3d28e3e497da2f": {
+      "id": "ec91b3b86d3d28e3e497da2f",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "ASSIGNW",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 96,
+        "column": 18,
+        "endLine": 96,
+        "endColumn": 19
+      },
+      "text": "assign en_quad = spi_qrd | spi_qwr | en_quad_int;",
+      "reads": [
+        "1a9ca1aabe1f24292f286418",
+        "6e348aaf08bfb152c42232b6",
+        "714410e0f043d25448423380"
+      ],
+      "writes": [
+        "64dcc878e0cf27dfabcd5cce"
+      ],
+      "controls": [],
+      "expression": {
+        "kind": "ASSIGNW",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "OR",
+            "name": "",
+            "lhsp": [
+              {
+                "kind": "OR",
+                "name": "",
+                "lhsp": [
+                  {
+                    "kind": "VARREF",
+                    "name": "spi_qrd"
+                  }
+                ],
+                "rhsp": [
+                  {
+                    "kind": "VARREF",
+                    "name": "spi_qwr"
+                  }
+                ]
+              }
+            ],
+            "rhsp": [
+              {
+                "kind": "VARREF",
+                "name": "en_quad_int"
+              }
+            ]
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "en_quad"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "e5d21f2a53ce90e81f4143dd": {
+      "id": "e5d21f2a53ce90e81f4143dd",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "PORT",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 124,
+        "column": 6,
+        "endLine": 124,
+        "endColumn": 10
+      },
+      "text": ".data           ( data_to_tx       ),",
+      "reads": [
+        "6e2f5cd14512f11016f7c22a"
+      ],
+      "writes": [
+        "a373ed1a20aabead1d014681"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "data",
+        "direction": "INPUT",
+        "parent": "2d0c0f8985d473f987eb1880",
+        "child": "f8ae3cdb862565606792d42b",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "data_to_tx"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "4b23ac9d98133df039f94b10": {
+      "id": "4b23ac9d98133df039f94b10",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 354,
+        "column": 10,
+        "endLine": 354,
+        "endColumn": 17
+      },
+      "text": ".spi_qrd                ( spi_qrd                ),",
+      "reads": [
+        "30628a484173286ffcf9fa6f"
+      ],
+      "writes": [
+        "1a9ca1aabe1f24292f286418"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "spi_qrd",
+        "direction": "INPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "2d0c0f8985d473f987eb1880",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_qrd"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "4550ee1c6072d8f30584e98e": {
+      "id": "4550ee1c6072d8f30584e98e",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 533,
+        "column": 21,
+        "endLine": 533,
+        "endColumn": 23
+      },
+      "text": "en_quad_int <= 1'b1;",
+      "reads": [],
+      "writes": [
+        "6e348aaf08bfb152c42232b6"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rstn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "e5833c8714f24f135947cad6",
+            "f9295ec76ec999ec2e244ce4"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rstn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "e5833c8714f24f135947cad6"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGOR",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "spi_qrd"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "spi_qwr"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "1a9ca1aabe1f24292f286418",
+            "714410e0f043d25448423380"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "1'h1"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "en_quad_int"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "5b19939ace511061ca5969a6": {
+      "id": "5b19939ace511061ca5969a6",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 523,
+        "column": 19,
+        "endLine": 523,
+        "endColumn": 21
+      },
+      "text": "en_quad_int <= 1'b0;",
+      "reads": [],
+      "writes": [
+        "6e348aaf08bfb152c42232b6"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rstn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "e5833c8714f24f135947cad6",
+            "f9295ec76ec999ec2e244ce4"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rstn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "e5833c8714f24f135947cad6"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "1'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "en_quad_int"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "a9345e2e2610d59726e8e1ce": {
+      "id": "a9345e2e2610d59726e8e1ce",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 535,
+        "column": 21,
+        "endLine": 535,
+        "endColumn": 23
+      },
+      "text": "en_quad_int <= 1'b0;",
+      "reads": [],
+      "writes": [
+        "6e348aaf08bfb152c42232b6"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rstn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "e5833c8714f24f135947cad6",
+            "f9295ec76ec999ec2e244ce4"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rstn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "e5833c8714f24f135947cad6"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGOR",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "spi_qrd"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "spi_qwr"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "1a9ca1aabe1f24292f286418",
+            "714410e0f043d25448423380"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "state_next"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "ENUMITEMREF",
+                  "name": "IDLE"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "4c536cb14cc67f969ca4d04e"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "1'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "en_quad_int"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "5566cf846d86fc2b04b78991": {
+      "id": "5566cf846d86fc2b04b78991",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 355,
+        "column": 10,
+        "endLine": 355,
+        "endColumn": 17
+      },
+      "text": ".spi_qwr                ( spi_qwr                ),",
+      "reads": [
+        "ecd281902a4f256083aa5c93"
+      ],
+      "writes": [
+        "714410e0f043d25448423380"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "spi_qwr",
+        "direction": "INPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "2d0c0f8985d473f987eb1880",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_qwr"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "09ebfbfa7891024215e8b945": {
+      "id": "09ebfbfa7891024215e8b945",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 186,
+        "column": 32,
+        "endLine": 186,
+        "endColumn": 33
+      },
+      "text": "data_to_tx       = spi_ctrl_data_tx;",
+      "reads": [
+        "8293b39f140bb889131d72a4"
+      ],
+      "writes": [
+        "6e2f5cd14512f11016f7c22a"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "ctrl_data_mux"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "7384f0bf502a8a2e30b46e67"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "ENUMITEMREF",
+              "name": "DATA_FIFO"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_ctrl_data_tx"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_to_tx"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "2f48f3004718c92a1a96e4be": {
+      "id": "2f48f3004718c92a1a96e4be",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 166,
+        "column": 32,
+        "endLine": 166,
+        "endColumn": 33
+      },
+      "text": "data_to_tx       =  '0;",
+      "reads": [],
+      "writes": [
+        "6e2f5cd14512f11016f7c22a"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "ctrl_data_mux"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "7384f0bf502a8a2e30b46e67"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "ENUMITEMREF",
+              "name": "DATA_EMPTY"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "32'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_to_tx"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "8a3a374a453aa75a303dfab4": {
+      "id": "8a3a374a453aa75a303dfab4",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 172,
+        "column": 32,
+        "endLine": 172,
+        "endColumn": 33
+      },
+      "text": "data_to_tx       = spi_cmd;",
+      "reads": [
+        "2e683f70829eee6f949020f1"
+      ],
+      "writes": [
+        "6e2f5cd14512f11016f7c22a"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "ctrl_data_mux"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "7384f0bf502a8a2e30b46e67"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "ENUMITEMREF",
+              "name": "DATA_CMD"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_cmd"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_to_tx"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "96b62a6298075a9a359facfd": {
+      "id": "96b62a6298075a9a359facfd",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 152,
+        "column": 24,
+        "endLine": 152,
+        "endColumn": 25
+      },
+      "text": "data_to_tx       =  'h0;",
+      "reads": [],
+      "writes": [
+        "6e2f5cd14512f11016f7c22a"
+      ],
+      "controls": [],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "32'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_to_tx"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "ae9200966375230c5bc0a652": {
+      "id": "ae9200966375230c5bc0a652",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 159,
+        "column": 32,
+        "endLine": 159,
+        "endColumn": 33
+      },
+      "text": "data_to_tx       =  '0;",
+      "reads": [],
+      "writes": [
+        "6e2f5cd14512f11016f7c22a"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "ctrl_data_mux"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "7384f0bf502a8a2e30b46e67"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "ENUMITEMREF",
+              "name": "DATA_NULL"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "32'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_to_tx"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "e3b1437f854b3f72737717ca": {
+      "id": "e3b1437f854b3f72737717ca",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 179,
+        "column": 32,
+        "endLine": 179,
+        "endColumn": 33
+      },
+      "text": "data_to_tx       = spi_addr;",
+      "reads": [
+        "08692da284fe82b1041a3723"
+      ],
+      "writes": [
+        "6e2f5cd14512f11016f7c22a"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "ctrl_data_mux"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "7384f0bf502a8a2e30b46e67"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "ENUMITEMREF",
+              "name": "DATA_ADDR"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_addr"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_to_tx"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "c6ac0a38183000623e5c06a0": {
+      "id": "c6ac0a38183000623e5c06a0",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 274,
+        "column": 10,
+        "endLine": 274,
+        "endColumn": 17
+      },
+      "text": ".spi_qrd           ( spi_qrd           ),",
+      "reads": [
+        "383c856eeaad02103e2fca48"
+      ],
+      "writes": [
+        "30628a484173286ffcf9fa6f"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "spi_qrd",
+        "direction": "OUTPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "7413bbcec3e6abf5d6927907",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_qrd"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "c614cd4d1f071536663eb849": {
+      "id": "c614cd4d1f071536663eb849",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 275,
+        "column": 10,
+        "endLine": 275,
+        "endColumn": 17
+      },
+      "text": ".spi_qwr           ( spi_qwr           ),",
+      "reads": [
+        "a1fdba4462260cd21715ea8a"
+      ],
+      "writes": [
+        "ecd281902a4f256083aa5c93"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "spi_qwr",
+        "direction": "OUTPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "7413bbcec3e6abf5d6927907",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_qwr"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "c1365fea8ae4d02c69ab8858": {
+      "id": "c1365fea8ae4d02c69ab8858",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 357,
+        "column": 10,
+        "endLine": 357,
+        "endColumn": 26
+      },
+      "text": ".spi_ctrl_data_tx       ( spi_ctrl_data_tx       ),",
+      "reads": [
+        "324ff3078700fba226fcfff8"
+      ],
+      "writes": [
+        "8293b39f140bb889131d72a4"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "spi_ctrl_data_tx",
+        "direction": "INPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "2d0c0f8985d473f987eb1880",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_ctrl_data_tx"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "40228bb2bb0c29eb95336e6f": {
+      "id": "40228bb2bb0c29eb95336e6f",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 346,
+        "column": 10,
+        "endLine": 346,
+        "endColumn": 17
+      },
+      "text": ".spi_cmd                ( spi_cmd                ),",
+      "reads": [
+        "fb7b4d17055b74cb9d632889"
+      ],
+      "writes": [
+        "2e683f70829eee6f949020f1"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "spi_cmd",
+        "direction": "INPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "2d0c0f8985d473f987eb1880",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_cmd"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "d526017aec0e19ff2682279f": {
+      "id": "d526017aec0e19ff2682279f",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 344,
+        "column": 10,
+        "endLine": 344,
+        "endColumn": 18
+      },
+      "text": ".spi_addr               ( spi_addr               ),",
+      "reads": [
+        "a81db011ec17634e4483551b"
+      ],
+      "writes": [
+        "08692da284fe82b1041a3723"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "spi_addr",
+        "direction": "INPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "2d0c0f8985d473f987eb1880",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_addr"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "3aa5027aa94e705e31f1e0b0": {
+      "id": "3aa5027aa94e705e31f1e0b0",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 175,
+        "column": 37,
+        "endLine": 175,
+        "endColumn": 39
+      },
+      "text": "spi_qrd           <= 1'b0;",
+      "reads": [],
+      "writes": [
+        "383c856eeaad02103e2fca48"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HCLK"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HRESETn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "186aa737cb6753d205ef316c",
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "HRESETn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "LOGAND",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PSEL"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PENABLE"
+                    }
+                  ]
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "PWRITE"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "681d0b8b794935dabc8b1b30",
+            "d304fae699fd254b12133a79",
+            "d88bd8a75466bb2c0f2277c2"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "1'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_qrd"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "3be96717a943cfea53d0e43a": {
+      "id": "3be96717a943cfea53d0e43a",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 91,
+        "column": 31,
+        "endLine": 91,
+        "endColumn": 33
+      },
+      "text": "spi_qrd           <= 1'b0;",
+      "reads": [],
+      "writes": [
+        "383c856eeaad02103e2fca48"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HCLK"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HRESETn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "186aa737cb6753d205ef316c",
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "HRESETn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "f4646f3847f8d0244192d70c"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "1'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_qrd"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "4e75c145135854fcdea3f80a": {
+      "id": "4e75c145135854fcdea3f80a",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 125,
+        "column": 33,
+        "endLine": 125,
+        "endColumn": 35
+      },
+      "text": "spi_qrd   <= PWDATA[2];",
+      "reads": [
+        "63d54930c32eb72ef9f88be6"
+      ],
+      "writes": [
+        "383c856eeaad02103e2fca48"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HCLK"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HRESETn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "186aa737cb6753d205ef316c",
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "HRESETn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "LOGAND",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PSEL"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PENABLE"
+                    }
+                  ]
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "PWRITE"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "681d0b8b794935dabc8b1b30",
+            "d304fae699fd254b12133a79",
+            "d88bd8a75466bb2c0f2277c2"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "write_address"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "8414cac020259ca502bd1f06"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "CONST",
+              "name": "4'h0"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "SEL",
+            "name": "",
+            "fromp": [
+              {
+                "kind": "VARREF",
+                "name": "PWDATA"
+              }
+            ],
+            "lsbp": [
+              {
+                "kind": "CONST",
+                "name": "5'h2"
+              }
+            ],
+            "width": 1
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_qrd"
+          }
+        ]
+      },
+      "boundaries": [
+        "slice/index retained; dependency is at signal granularity"
+      ],
+      "semantics": "static-candidate"
+    },
+    "6728bbfff80d648e837ad067": {
+      "id": "6728bbfff80d648e837ad067",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 115,
+        "column": 37,
+        "endLine": 115,
+        "endColumn": 39
+      },
+      "text": "spi_qrd           <= 1'b0;",
+      "reads": [],
+      "writes": [
+        "383c856eeaad02103e2fca48"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HCLK"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HRESETn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "186aa737cb6753d205ef316c",
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "HRESETn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "LOGAND",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PSEL"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PENABLE"
+                    }
+                  ]
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "PWRITE"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "681d0b8b794935dabc8b1b30",
+            "d304fae699fd254b12133a79",
+            "d88bd8a75466bb2c0f2277c2"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "1'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_qrd"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "1b32d5c408cd5d8a9b5a40ce": {
+      "id": "1b32d5c408cd5d8a9b5a40ce",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 116,
+        "column": 37,
+        "endLine": 116,
+        "endColumn": 39
+      },
+      "text": "spi_qwr           <= 1'b0;",
+      "reads": [],
+      "writes": [
+        "a1fdba4462260cd21715ea8a"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HCLK"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HRESETn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "186aa737cb6753d205ef316c",
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "HRESETn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "LOGAND",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PSEL"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PENABLE"
+                    }
+                  ]
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "PWRITE"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "681d0b8b794935dabc8b1b30",
+            "d304fae699fd254b12133a79",
+            "d88bd8a75466bb2c0f2277c2"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "1'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_qwr"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "31d0877b6130a9a64fbb7f48": {
+      "id": "31d0877b6130a9a64fbb7f48",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 126,
+        "column": 33,
+        "endLine": 126,
+        "endColumn": 35
+      },
+      "text": "spi_qwr   <= PWDATA[3];",
+      "reads": [
+        "63d54930c32eb72ef9f88be6"
+      ],
+      "writes": [
+        "a1fdba4462260cd21715ea8a"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HCLK"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HRESETn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "186aa737cb6753d205ef316c",
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "HRESETn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "LOGAND",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PSEL"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PENABLE"
+                    }
+                  ]
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "PWRITE"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "681d0b8b794935dabc8b1b30",
+            "d304fae699fd254b12133a79",
+            "d88bd8a75466bb2c0f2277c2"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "write_address"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "8414cac020259ca502bd1f06"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "CONST",
+              "name": "4'h0"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "SEL",
+            "name": "",
+            "fromp": [
+              {
+                "kind": "VARREF",
+                "name": "PWDATA"
+              }
+            ],
+            "lsbp": [
+              {
+                "kind": "CONST",
+                "name": "5'h3"
+              }
+            ],
+            "width": 1
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_qwr"
+          }
+        ]
+      },
+      "boundaries": [
+        "slice/index retained; dependency is at signal granularity"
+      ],
+      "semantics": "static-candidate"
+    },
+    "64fa5f6282dc2f42f3368567": {
+      "id": "64fa5f6282dc2f42f3368567",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 92,
+        "column": 31,
+        "endLine": 92,
+        "endColumn": 33
+      },
+      "text": "spi_qwr           <= 1'b0;",
+      "reads": [],
+      "writes": [
+        "a1fdba4462260cd21715ea8a"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HCLK"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HRESETn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "186aa737cb6753d205ef316c",
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "HRESETn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "f4646f3847f8d0244192d70c"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "1'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_qwr"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "6e3a28127b0ad9d104f1fb7c": {
+      "id": "6e3a28127b0ad9d104f1fb7c",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 176,
+        "column": 37,
+        "endLine": 176,
+        "endColumn": 39
+      },
+      "text": "spi_qwr           <= 1'b0;",
+      "reads": [],
+      "writes": [
+        "a1fdba4462260cd21715ea8a"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HCLK"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HRESETn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "186aa737cb6753d205ef316c",
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "HRESETn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "LOGAND",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PSEL"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PENABLE"
+                    }
+                  ]
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "PWRITE"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "681d0b8b794935dabc8b1b30",
+            "d304fae699fd254b12133a79",
+            "d88bd8a75466bb2c0f2277c2"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "1'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_qwr"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "42352da68c80c9ecabf24b81": {
+      "id": "42352da68c80c9ecabf24b81",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 305,
+        "column": 10,
+        "endLine": 305,
+        "endColumn": 16
+      },
+      "text": ".data_o     ( spi_ctrl_data_tx       ),",
+      "reads": [
+        "55ae02c8056eed862e88f031"
+      ],
+      "writes": [
+        "324ff3078700fba226fcfff8"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "data_o",
+        "direction": "OUTPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "33a23e178face42c544c8bca",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_ctrl_data_tx"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "1c5c0c218be85d55b1d1f484": {
+      "id": "1c5c0c218be85d55b1d1f484",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 266,
+        "column": 10,
+        "endLine": 266,
+        "endColumn": 17
+      },
+      "text": ".spi_cmd           ( spi_cmd           ),",
+      "reads": [
+        "7ed8d25220bbaeadfe30c40c"
+      ],
+      "writes": [
+        "fb7b4d17055b74cb9d632889"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "spi_cmd",
+        "direction": "OUTPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "7413bbcec3e6abf5d6927907",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_cmd"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "9dca9a3bb9629e35d5356a19": {
+      "id": "9dca9a3bb9629e35d5356a19",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 264,
+        "column": 10,
+        "endLine": 264,
+        "endColumn": 18
+      },
+      "text": ".spi_addr          ( spi_addr          ),",
+      "reads": [
+        "c9d9d019a56cdb6e98228010"
+      ],
+      "writes": [
+        "a81db011ec17634e4483551b"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "spi_addr",
+        "direction": "OUTPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "7413bbcec3e6abf5d6927907",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_addr"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "6a202022141d35ea5cc68d4f": {
+      "id": "6a202022141d35ea5cc68d4f",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 253,
+        "column": 10,
+        "endLine": 253,
+        "endColumn": 16
+      },
+      "text": ".PWDATA            ( PWDATA            ),",
+      "reads": [
+        "6e9ba95fe48ef22802b4d34f"
+      ],
+      "writes": [
+        "63d54930c32eb72ef9f88be6"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "PWDATA",
+        "direction": "INPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "7413bbcec3e6abf5d6927907",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "PWDATA"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "e7a2f8d9edec7f42eb24d92c": {
+      "id": "e7a2f8d9edec7f42eb24d92c",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGNW",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 134,
+        "column": 20,
+        "endLine": 134,
+        "endColumn": 21
+      },
+      "text": "assign data_o  = buffer[pointer_out];",
+      "reads": [
+        "0da4f6c500a658d25c152570",
+        "f2897a874e1287a06d5d850c"
+      ],
+      "writes": [
+        "55ae02c8056eed862e88f031"
+      ],
+      "controls": [],
+      "expression": {
+        "kind": "ASSIGNW",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "ARRAYSEL",
+            "name": "",
+            "fromp": [
+              {
+                "kind": "VARREF",
+                "name": "buffer"
+              }
+            ],
+            "bitp": [
+              {
+                "kind": "VARREF",
+                "name": "pointer_out"
+              }
+            ]
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_o"
+          }
+        ]
+      },
+      "boundaries": [
+        "dynamic index: candidate bits are not resolved",
+        "slice/index retained; dependency is at signal granularity"
+      ],
+      "semantics": "static-candidate"
+    },
+    "02c976f67de9fa9c475f6e91": {
+      "id": "02c976f67de9fa9c475f6e91",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 95,
+        "column": 31,
+        "endLine": 95,
+        "endColumn": 33
+      },
+      "text": "spi_cmd           <=  '0;",
+      "reads": [],
+      "writes": [
+        "7ed8d25220bbaeadfe30c40c"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HCLK"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HRESETn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "186aa737cb6753d205ef316c",
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "HRESETn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "f4646f3847f8d0244192d70c"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "32'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_cmd"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "3ce6826d0c55467812c73592": {
+      "id": "3ce6826d0c55467812c73592",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 138,
+        "column": 31,
+        "endLine": 138,
+        "endColumn": 33
+      },
+      "text": "spi_cmd <= PWDATA;",
+      "reads": [
+        "63d54930c32eb72ef9f88be6"
+      ],
+      "writes": [
+        "7ed8d25220bbaeadfe30c40c"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HCLK"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HRESETn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "186aa737cb6753d205ef316c",
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "HRESETn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "LOGAND",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PSEL"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PENABLE"
+                    }
+                  ]
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "PWRITE"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "681d0b8b794935dabc8b1b30",
+            "d304fae699fd254b12133a79",
+            "d88bd8a75466bb2c0f2277c2"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "write_address"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "8414cac020259ca502bd1f06"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "CONST",
+              "name": "4'h2"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "VARREF",
+            "name": "PWDATA"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_cmd"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "2b30e088c6d9877dc3325f34": {
+      "id": "2b30e088c6d9877dc3325f34",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 96,
+        "column": 31,
+        "endLine": 96,
+        "endColumn": 33
+      },
+      "text": "spi_addr          <=  '0;",
+      "reads": [],
+      "writes": [
+        "c9d9d019a56cdb6e98228010"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HCLK"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HRESETn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "186aa737cb6753d205ef316c",
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "HRESETn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "f4646f3847f8d0244192d70c"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "32'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_addr"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "fe1c19d4efaf28d6027ba34d": {
+      "id": "fe1c19d4efaf28d6027ba34d",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 141,
+        "column": 32,
+        "endLine": 141,
+        "endColumn": 34
+      },
+      "text": "spi_addr <= PWDATA;",
+      "reads": [
+        "63d54930c32eb72ef9f88be6"
+      ],
+      "writes": [
+        "c9d9d019a56cdb6e98228010"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HCLK"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "HRESETn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "186aa737cb6753d205ef316c",
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "HRESETn"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "f4646f3847f8d0244192d70c"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "LOGAND",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PSEL"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "PENABLE"
+                    }
+                  ]
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "PWRITE"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "681d0b8b794935dabc8b1b30",
+            "d304fae699fd254b12133a79",
+            "d88bd8a75466bb2c0f2277c2"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "write_address"
+            }
+          ],
+          "branch": "case",
+          "symbols": [
+            "8414cac020259ca502bd1f06"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "CONST",
+              "name": "4'h3"
+            }
+          ],
+          "branch": "caseitem",
+          "symbols": []
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "VARREF",
+            "name": "PWDATA"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "spi_addr"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "080a9faf18c393d30e40760e": {
+      "id": "080a9faf18c393d30e40760e",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 99,
+        "column": 29,
+        "endLine": 99,
+        "endColumn": 31
+      },
+      "text": "pointer_out <= 0;",
+      "reads": [],
+      "writes": [
+        "0da4f6c500a658d25c152570"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk_i"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rst_ni"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "607a0b3424a750c9922fcfdd",
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rst_ni"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "clr_i"
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "05fdb0b29bf8408d551ad7fd"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "4'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "pointer_out"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "2c50a9c0c5ea42a284ac0cbb": {
+      "id": "2c50a9c0c5ea42a284ac0cbb",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 126,
+        "column": 37,
+        "endLine": 126,
+        "endColumn": 39
+      },
+      "text": "pointer_out <= pointer_out + 1;",
+      "reads": [
+        "0da4f6c500a658d25c152570"
+      ],
+      "writes": [
+        "0da4f6c500a658d25c152570"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk_i"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rst_ni"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "607a0b3424a750c9922fcfdd",
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rst_ni"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "clr_i"
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "05fdb0b29bf8408d551ad7fd"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "ready_i"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "valid_o"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "a1c4853441c43308fac1d5dd",
+            "c9c4a0c96540df029c331904"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "EXTEND",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "pointer_out"
+                    }
+                  ]
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "SUB",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "BUFFER_DEPTH"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "CONST",
+                      "name": "32'sh1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "0da4f6c500a658d25c152570",
+            "6ab71db1228b9d12d5493ca4"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "SEL",
+            "name": "",
+            "fromp": [
+              {
+                "kind": "ADD",
+                "name": "",
+                "lhsp": [
+                  {
+                    "kind": "EXTEND",
+                    "name": "",
+                    "lhsp": [
+                      {
+                        "kind": "VARREF",
+                        "name": "pointer_out"
+                      }
+                    ]
+                  }
+                ],
+                "rhsp": [
+                  {
+                    "kind": "CONST",
+                    "name": "32'sh1"
+                  }
+                ]
+              }
+            ],
+            "lsbp": [
+              {
+                "kind": "CONST",
+                "name": "32'h0"
+              }
+            ],
+            "width": 4
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "pointer_out"
+          }
+        ]
+      },
+      "boundaries": [
+        "slice/index retained; dependency is at signal granularity"
+      ],
+      "semantics": "static-candidate"
+    },
+    "373719b0b85f292670768612": {
+      "id": "373719b0b85f292670768612",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 124,
+        "column": 37,
+        "endLine": 124,
+        "endColumn": 39
+      },
+      "text": "pointer_out <= 0;",
+      "reads": [],
+      "writes": [
+        "0da4f6c500a658d25c152570"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk_i"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rst_ni"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "607a0b3424a750c9922fcfdd",
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rst_ni"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "clr_i"
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "05fdb0b29bf8408d551ad7fd"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "ready_i"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "valid_o"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "a1c4853441c43308fac1d5dd",
+            "c9c4a0c96540df029c331904"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "EXTEND",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "pointer_out"
+                    }
+                  ]
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "SUB",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "BUFFER_DEPTH"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "CONST",
+                      "name": "32'sh1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "0da4f6c500a658d25c152570",
+            "6ab71db1228b9d12d5493ca4"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "4'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "pointer_out"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "b2bb5fd6c6d1a6f65bba6709": {
+      "id": "b2bb5fd6c6d1a6f65bba6709",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 92,
+        "column": 25,
+        "endLine": 92,
+        "endColumn": 27
+      },
+      "text": "pointer_out <= 0;",
+      "reads": [],
+      "writes": [
+        "0da4f6c500a658d25c152570"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk_i"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rst_ni"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "607a0b3424a750c9922fcfdd",
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rst_ni"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "4'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "pointer_out"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "3b37772e4eee09fafc29c86f": {
+      "id": "3b37772e4eee09fafc29c86f",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 78,
+        "column": 31,
+        "endLine": 78,
+        "endColumn": 33
+      },
+      "text": "buffer[loop1] <= 0;",
+      "reads": [
+        "1fb3c7c2fa6d40421055486c"
+      ],
+      "writes": [
+        "f2897a874e1287a06d5d850c"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk_i"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rst_ni"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "607a0b3424a750c9922fcfdd",
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rst_ni"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOOPTEST",
+              "name": "",
+              "condp": [
+                {
+                  "kind": "LTS",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "loop1"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "BUFFER_DEPTH"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "loop",
+          "symbols": [
+            "1fb3c7c2fa6d40421055486c",
+            "6ab71db1228b9d12d5493ca4"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "32'sh0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "ARRAYSEL",
+            "name": "",
+            "fromp": [
+              {
+                "kind": "VARREF",
+                "name": "buffer"
+              }
+            ],
+            "bitp": [
+              {
+                "kind": "SEL",
+                "name": "",
+                "fromp": [
+                  {
+                    "kind": "VARREF",
+                    "name": "loop1"
+                  }
+                ],
+                "lsbp": [
+                  {
+                    "kind": "CONST",
+                    "name": "32'h0"
+                  }
+                ],
+                "width": 4
+              }
+            ]
+          }
+        ]
+      },
+      "boundaries": [
+        "dynamic index: candidate bits are not resolved",
+        "slice/index retained; dependency is at signal granularity"
+      ],
+      "semantics": "static-candidate"
+    },
+    "50bcdd07123d3cad48774419": {
+      "id": "50bcdd07123d3cad48774419",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 84,
+        "column": 36,
+        "endLine": 84,
+        "endColumn": 38
+      },
+      "text": "buffer[pointer_in] <= data_i;",
+      "reads": [
+        "0d8162ea72eca87e8321ac89",
+        "377931b3301005adf5f36190"
+      ],
+      "writes": [
+        "f2897a874e1287a06d5d850c"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk_i"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rst_ni"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "607a0b3424a750c9922fcfdd",
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rst_ni"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "valid_i"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "LOGNOT",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "full"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "148c06537291b1e0b04d7f32",
+            "b5cc17c6190cf175277319f8"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "VARREF",
+            "name": "data_i"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "ARRAYSEL",
+            "name": "",
+            "fromp": [
+              {
+                "kind": "VARREF",
+                "name": "buffer"
+              }
+            ],
+            "bitp": [
+              {
+                "kind": "VARREF",
+                "name": "pointer_in"
+              }
+            ]
+          }
+        ]
+      },
+      "boundaries": [
+        "dynamic index: candidate bits are not resolved",
+        "slice/index retained; dependency is at signal granularity"
+      ],
+      "semantics": "static-candidate"
+    },
+    "6bcb07e1f6cc9473441c71c7": {
+      "id": "6bcb07e1f6cc9473441c71c7",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 77,
+        "column": 59,
+        "endLine": 77,
+        "endColumn": 60
+      },
+      "text": "for (loop1 = 0 ; loop1 < BUFFER_DEPTH ; loop1 = loop1 + 1)",
+      "reads": [
+        "1fb3c7c2fa6d40421055486c"
+      ],
+      "writes": [
+        "1fb3c7c2fa6d40421055486c"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk_i"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rst_ni"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "607a0b3424a750c9922fcfdd",
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rst_ni"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOOPTEST",
+              "name": "",
+              "condp": [
+                {
+                  "kind": "LTS",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "loop1"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "BUFFER_DEPTH"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "loop",
+          "symbols": [
+            "1fb3c7c2fa6d40421055486c",
+            "6ab71db1228b9d12d5493ca4"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "ADD",
+            "name": "",
+            "lhsp": [
+              {
+                "kind": "VARREF",
+                "name": "loop1"
+              }
+            ],
+            "rhsp": [
+              {
+                "kind": "CONST",
+                "name": "32'sh1"
+              }
+            ]
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "loop1"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "a53c611903966776935d6112": {
+      "id": "a53c611903966776935d6112",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGN",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 77,
+        "column": 24,
+        "endLine": 77,
+        "endColumn": 25
+      },
+      "text": "for (loop1 = 0 ; loop1 < BUFFER_DEPTH ; loop1 = loop1 + 1)",
+      "reads": [],
+      "writes": [
+        "1fb3c7c2fa6d40421055486c"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk_i"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rst_ni"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "607a0b3424a750c9922fcfdd",
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rst_ni"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGN",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "32'sh0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "loop1"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "04b4b5c72cb23b1f6f8d84d9": {
+      "id": "04b4b5c72cb23b1f6f8d84d9",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 93,
+        "column": 25,
+        "endLine": 93,
+        "endColumn": 27
+      },
+      "text": "pointer_in  <= 0;",
+      "reads": [],
+      "writes": [
+        "377931b3301005adf5f36190"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk_i"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rst_ni"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "607a0b3424a750c9922fcfdd",
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rst_ni"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "4'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "pointer_in"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "52f37c7a26eab0081a3a2cd4": {
+      "id": "52f37c7a26eab0081a3a2cd4",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 111,
+        "column": 36,
+        "endLine": 111,
+        "endColumn": 38
+      },
+      "text": "pointer_in <= 0;",
+      "reads": [],
+      "writes": [
+        "377931b3301005adf5f36190"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk_i"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rst_ni"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "607a0b3424a750c9922fcfdd",
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rst_ni"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "clr_i"
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "05fdb0b29bf8408d551ad7fd"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "valid_i"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "LOGNOT",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "full"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "148c06537291b1e0b04d7f32",
+            "b5cc17c6190cf175277319f8"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "EXTEND",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "pointer_in"
+                    }
+                  ]
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "SUB",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "BUFFER_DEPTH"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "CONST",
+                      "name": "32'sh1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "377931b3301005adf5f36190",
+            "6ab71db1228b9d12d5493ca4"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "4'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "pointer_in"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "6bac2fc59c9a1a1f29c0968d": {
+      "id": "6bac2fc59c9a1a1f29c0968d",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 113,
+        "column": 36,
+        "endLine": 113,
+        "endColumn": 38
+      },
+      "text": "pointer_in <= pointer_in + 1;",
+      "reads": [
+        "377931b3301005adf5f36190"
+      ],
+      "writes": [
+        "377931b3301005adf5f36190"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk_i"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rst_ni"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "607a0b3424a750c9922fcfdd",
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rst_ni"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "clr_i"
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "05fdb0b29bf8408d551ad7fd"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "LOGAND",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "valid_i"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "LOGNOT",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "full"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "148c06537291b1e0b04d7f32",
+            "b5cc17c6190cf175277319f8"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "EXTEND",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "pointer_in"
+                    }
+                  ]
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "SUB",
+                  "name": "",
+                  "lhsp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "BUFFER_DEPTH"
+                    }
+                  ],
+                  "rhsp": [
+                    {
+                      "kind": "CONST",
+                      "name": "32'sh1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "377931b3301005adf5f36190",
+            "6ab71db1228b9d12d5493ca4"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "SEL",
+            "name": "",
+            "fromp": [
+              {
+                "kind": "ADD",
+                "name": "",
+                "lhsp": [
+                  {
+                    "kind": "EXTEND",
+                    "name": "",
+                    "lhsp": [
+                      {
+                        "kind": "VARREF",
+                        "name": "pointer_in"
+                      }
+                    ]
+                  }
+                ],
+                "rhsp": [
+                  {
+                    "kind": "CONST",
+                    "name": "32'sh1"
+                  }
+                ]
+              }
+            ],
+            "lsbp": [
+              {
+                "kind": "CONST",
+                "name": "32'h0"
+              }
+            ],
+            "width": 4
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "pointer_in"
+          }
+        ]
+      },
+      "boundaries": [
+        "slice/index retained; dependency is at signal granularity"
+      ],
+      "semantics": "static-candidate"
+    },
+    "79492e60217872c83d3e6026": {
+      "id": "79492e60217872c83d3e6026",
+      "instance": "33a23e178face42c544c8bca",
+      "kind": "ASSIGNDLY",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 100,
+        "column": 29,
+        "endLine": 100,
+        "endColumn": 31
+      },
+      "text": "pointer_in  <= 0;",
+      "reads": [],
+      "writes": [
+        "377931b3301005adf5f36190"
+      ],
+      "controls": [
+        {
+          "expression": [
+            {
+              "kind": "SENTREE",
+              "name": "",
+              "sensesp": [
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "clk_i"
+                    }
+                  ]
+                },
+                {
+                  "kind": "SENITEM",
+                  "name": "",
+                  "sensp": [
+                    {
+                      "kind": "VARREF",
+                      "name": "rst_ni"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "branch": "event",
+          "symbols": [
+            "607a0b3424a750c9922fcfdd",
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "EQ",
+              "name": "",
+              "lhsp": [
+                {
+                  "kind": "VARREF",
+                  "name": "rst_ni"
+                }
+              ],
+              "rhsp": [
+                {
+                  "kind": "CONST",
+                  "name": "1'h0"
+                }
+              ]
+            }
+          ],
+          "branch": "false",
+          "symbols": [
+            "c4906ecbc4f9fc1c99fe84c1"
+          ]
+        },
+        {
+          "expression": [
+            {
+              "kind": "VARREF",
+              "name": "clr_i"
+            }
+          ],
+          "branch": "true",
+          "symbols": [
+            "05fdb0b29bf8408d551ad7fd"
+          ]
+        }
+      ],
+      "expression": {
+        "kind": "ASSIGNDLY",
+        "name": "",
+        "rhsp": [
+          {
+            "kind": "CONST",
+            "name": "4'h0"
+          }
+        ],
+        "lhsp": [
+          {
+            "kind": "VARREF",
+            "name": "pointer_in"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    },
+    "6f9337801107b92ae7f014a6": {
+      "id": "6f9337801107b92ae7f014a6",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "kind": "PORT",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 310,
+        "column": 10,
+        "endLine": 310,
+        "endColumn": 16
+      },
+      "text": ".data_i     ( spi_data_tx            ),",
+      "reads": [
+        "84dfde60decb27821dea7cd1"
+      ],
+      "writes": [
+        "0d8162ea72eca87e8321ac89"
+      ],
+      "controls": [],
+      "expression": {
+        "port": "data_i",
+        "direction": "INPUT",
+        "parent": "a598146e11e7c6bb9d04bfae",
+        "child": "33a23e178face42c544c8bca",
+        "value": [
+          {
+            "kind": "VARREF",
+            "name": "spi_data_tx"
+          }
+        ]
+      },
+      "boundaries": [],
+      "semantics": "static-candidate"
+    }
+  },
+  "symbols": {
+    "a373ed1a20aabead1d014681": {
+      "id": "a373ed1a20aabead1d014681",
+      "instance": "f8ae3cdb862565606792d42b",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "u_txreg",
+        "data"
+      ],
+      "name": "data",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 25,
+        "column": 25,
+        "endLine": 25,
+        "endColumn": 29
+      },
+      "width": 32,
+      "direction": "INPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "u_txreg",
+        "data"
+      ]
+    },
+    "1a9ca1aabe1f24292f286418": {
+      "id": "1a9ca1aabe1f24292f286418",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "spi_qrd"
+      ],
+      "name": "spi_qrd",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 34,
+        "column": 43,
+        "endLine": 34,
+        "endColumn": 50
+      },
+      "width": 1,
+      "direction": "INPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "spi_qrd"
+      ]
+    },
+    "30628a484173286ffcf9fa6f": {
+      "id": "30628a484173286ffcf9fa6f",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "path": [
+        "apb_spi_master",
+        "spi_qrd"
+      ],
+      "name": "spi_qrd",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 65,
+        "column": 19,
+        "endLine": 65,
+        "endColumn": 26
+      },
+      "width": 1,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "spi_qrd"
+      ]
+    },
+    "6e9ba95fe48ef22802b4d34f": {
+      "id": "6e9ba95fe48ef22802b4d34f",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "path": [
+        "apb_spi_master",
+        "PWDATA"
+      ],
+      "name": "PWDATA",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 23,
+        "column": 39,
+        "endLine": 23,
+        "endColumn": 45
+      },
+      "width": 32,
+      "direction": "INPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "PWDATA"
+      ]
+    },
+    "8293b39f140bb889131d72a4": {
+      "id": "8293b39f140bb889131d72a4",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "spi_ctrl_data_tx"
+      ],
+      "name": "spi_ctrl_data_tx",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 36,
+        "column": 43,
+        "endLine": 36,
+        "endColumn": 59
+      },
+      "width": 32,
+      "direction": "INPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "spi_ctrl_data_tx"
+      ]
+    },
+    "0da4f6c500a658d25c152570": {
+      "id": "0da4f6c500a658d25c152570",
+      "instance": "33a23e178face42c544c8bca",
+      "path": [
+        "apb_spi_master",
+        "u_txfifo",
+        "pointer_out"
+      ],
+      "name": "pointer_out",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 38,
+        "column": 40,
+        "endLine": 38,
+        "endColumn": 51
+      },
+      "width": 4,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_txfifo",
+        "pointer_out"
+      ]
+    },
+    "fb7b4d17055b74cb9d632889": {
+      "id": "fb7b4d17055b74cb9d632889",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "path": [
+        "apb_spi_master",
+        "spi_cmd"
+      ],
+      "name": "spi_cmd",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 57,
+        "column": 19,
+        "endLine": 57,
+        "endColumn": 26
+      },
+      "width": 32,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "spi_cmd"
+      ]
+    },
+    "6e348aaf08bfb152c42232b6": {
+      "id": "6e348aaf08bfb152c42232b6",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "en_quad_int"
+      ],
+      "name": "en_quad_int",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 76,
+        "column": 9,
+        "endLine": 76,
+        "endColumn": 20
+      },
+      "width": 1,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "en_quad_int"
+      ]
+    },
+    "63d54930c32eb72ef9f88be6": {
+      "id": "63d54930c32eb72ef9f88be6",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "path": [
+        "apb_spi_master",
+        "u_axiregs",
+        "PWDATA"
+      ],
+      "name": "PWDATA",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 34,
+        "column": 39,
+        "endLine": 34,
+        "endColumn": 45
+      },
+      "width": 32,
+      "direction": "INPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_axiregs",
+        "PWDATA"
+      ]
+    },
+    "383c856eeaad02103e2fca48": {
+      "id": "383c856eeaad02103e2fca48",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "path": [
+        "apb_spi_master",
+        "u_axiregs",
+        "spi_qrd"
+      ],
+      "name": "spi_qrd",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 63,
+        "column": 39,
+        "endLine": 63,
+        "endColumn": 46
+      },
+      "width": 1,
+      "direction": "OUTPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_axiregs",
+        "spi_qrd"
+      ]
+    },
+    "6e2f5cd14512f11016f7c22a": {
+      "id": "6e2f5cd14512f11016f7c22a",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "data_to_tx"
+      ],
+      "name": "data_to_tx",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 71,
+        "column": 16,
+        "endLine": 71,
+        "endColumn": 26
+      },
+      "width": 32,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "data_to_tx"
+      ]
+    },
+    "324ff3078700fba226fcfff8": {
+      "id": "324ff3078700fba226fcfff8",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "path": [
+        "apb_spi_master",
+        "spi_ctrl_data_tx"
+      ],
+      "name": "spi_ctrl_data_tx",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 75,
+        "column": 19,
+        "endLine": 75,
+        "endColumn": 35
+      },
+      "width": 32,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "spi_ctrl_data_tx"
+      ]
+    },
+    "2e683f70829eee6f949020f1": {
+      "id": "2e683f70829eee6f949020f1",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "spi_cmd"
+      ],
+      "name": "spi_cmd",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 25,
+        "column": 43,
+        "endLine": 25,
+        "endColumn": 50
+      },
+      "width": 32,
+      "direction": "INPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "spi_cmd"
+      ]
+    },
+    "2e0f457b658e826a45da2513": {
+      "id": "2e0f457b658e826a45da2513",
+      "instance": "f8ae3cdb862565606792d42b",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "u_txreg",
+        "data_int_next"
+      ],
+      "name": "data_int_next",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 32,
+        "column": 16,
+        "endLine": 32,
+        "endColumn": 29
+      },
+      "width": 32,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "u_txreg",
+        "data_int_next"
+      ]
+    },
+    "ecd281902a4f256083aa5c93": {
+      "id": "ecd281902a4f256083aa5c93",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "path": [
+        "apb_spi_master",
+        "spi_qwr"
+      ],
+      "name": "spi_qwr",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 66,
+        "column": 19,
+        "endLine": 66,
+        "endColumn": 26
+      },
+      "width": 1,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "spi_qwr"
+      ]
+    },
+    "c9d9d019a56cdb6e98228010": {
+      "id": "c9d9d019a56cdb6e98228010",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "path": [
+        "apb_spi_master",
+        "u_axiregs",
+        "spi_addr"
+      ],
+      "name": "spi_addr",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 45,
+        "column": 39,
+        "endLine": 45,
+        "endColumn": 47
+      },
+      "width": 32,
+      "direction": "OUTPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_axiregs",
+        "spi_addr"
+      ]
+    },
+    "7ed8d25220bbaeadfe30c40c": {
+      "id": "7ed8d25220bbaeadfe30c40c",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "path": [
+        "apb_spi_master",
+        "u_axiregs",
+        "spi_cmd"
+      ],
+      "name": "spi_cmd",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 47,
+        "column": 39,
+        "endLine": 47,
+        "endColumn": 46
+      },
+      "width": 32,
+      "direction": "OUTPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_axiregs",
+        "spi_cmd"
+      ]
+    },
+    "a81db011ec17634e4483551b": {
+      "id": "a81db011ec17634e4483551b",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "path": [
+        "apb_spi_master",
+        "spi_addr"
+      ],
+      "name": "spi_addr",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 55,
+        "column": 19,
+        "endLine": 55,
+        "endColumn": 27
+      },
+      "width": 32,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "spi_addr"
+      ]
+    },
+    "4b494541bffdd1f169eba8c6": {
+      "id": "4b494541bffdd1f169eba8c6",
+      "instance": "f8ae3cdb862565606792d42b",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "u_txreg",
+        "data_int"
+      ],
+      "name": "data_int",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 31,
+        "column": 16,
+        "endLine": 31,
+        "endColumn": 24
+      },
+      "width": 32,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "u_txreg",
+        "data_int"
+      ]
+    },
+    "84dfde60decb27821dea7cd1": {
+      "id": "84dfde60decb27821dea7cd1",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "path": [
+        "apb_spi_master",
+        "spi_data_tx"
+      ],
+      "name": "spi_data_tx",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 68,
+        "column": 19,
+        "endLine": 68,
+        "endColumn": 30
+      },
+      "width": 32,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "spi_data_tx"
+      ]
+    },
+    "0d8162ea72eca87e8321ac89": {
+      "id": "0d8162ea72eca87e8321ac89",
+      "instance": "33a23e178face42c544c8bca",
+      "path": [
+        "apb_spi_master",
+        "u_txfifo",
+        "data_i"
+      ],
+      "name": "data_i",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 32,
+        "column": 37,
+        "endLine": 32,
+        "endColumn": 43
+      },
+      "width": 32,
+      "direction": "INPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_txfifo",
+        "data_i"
+      ]
+    },
+    "cc31f2a9e61397b9ac36bf77": {
+      "id": "cc31f2a9e61397b9ac36bf77",
+      "instance": "f8ae3cdb862565606792d42b",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "u_txreg",
+        "sdo0"
+      ],
+      "name": "sdo0",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 18,
+        "column": 25,
+        "endLine": 18,
+        "endColumn": 29
+      },
+      "width": 1,
+      "direction": "OUTPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "u_txreg",
+        "sdo0"
+      ]
+    },
+    "c97ba611e1f1f2fface9259e": {
+      "id": "c97ba611e1f1f2fface9259e",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "spi_sdo0"
+      ],
+      "name": "spi_sdo0",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 48,
+        "column": 43,
+        "endLine": 48,
+        "endColumn": 51
+      },
+      "width": 1,
+      "direction": "OUTPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "spi_sdo0"
+      ]
+    },
+    "22b2b0414e16577ec802260a": {
+      "id": "22b2b0414e16577ec802260a",
+      "instance": "a598146e11e7c6bb9d04bfae",
+      "path": [
+        "apb_spi_master",
+        "spi_sdo0"
+      ],
+      "name": "spi_sdo0",
+      "location": {
+        "file": "1fbf1ca0f6c274509f39",
+        "line": 39,
+        "column": 39,
+        "endLine": 39,
+        "endColumn": 47
+      },
+      "width": 1,
+      "direction": "OUTPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "spi_sdo0"
+      ]
+    },
+    "1fb3c7c2fa6d40421055486c": {
+      "id": "1fb3c7c2fa6d40421055486c",
+      "instance": "33a23e178face42c544c8bca",
+      "path": [
+        "apb_spi_master",
+        "u_txfifo",
+        "loop1"
+      ],
+      "name": "loop1",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 44,
+        "column": 41,
+        "endLine": 44,
+        "endColumn": 46
+      },
+      "width": 32,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "integer",
+      "tracePath": [
+        "apb_spi_master",
+        "u_txfifo",
+        "loop1"
+      ]
+    },
+    "383100e7b71dc96cea4e032e": {
+      "id": "383100e7b71dc96cea4e032e",
+      "instance": "f8ae3cdb862565606792d42b",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "u_txreg",
+        "en_quad_in"
+      ],
+      "name": "en_quad_in",
+      "location": {
+        "file": "328d73338e663395b950",
+        "line": 22,
+        "column": 25,
+        "endLine": 22,
+        "endColumn": 35
+      },
+      "width": 1,
+      "direction": "INPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "u_txreg",
+        "en_quad_in"
+      ]
+    },
+    "377931b3301005adf5f36190": {
+      "id": "377931b3301005adf5f36190",
+      "instance": "33a23e178face42c544c8bca",
+      "path": [
+        "apb_spi_master",
+        "u_txfifo",
+        "pointer_in"
+      ],
+      "name": "pointer_in",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 37,
+        "column": 40,
+        "endLine": 37,
+        "endColumn": 50
+      },
+      "width": 4,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_txfifo",
+        "pointer_in"
+      ]
+    },
+    "08692da284fe82b1041a3723": {
+      "id": "08692da284fe82b1041a3723",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "spi_addr"
+      ],
+      "name": "spi_addr",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 23,
+        "column": 43,
+        "endLine": 23,
+        "endColumn": 51
+      },
+      "width": 32,
+      "direction": "INPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "spi_addr"
+      ]
+    },
+    "f2897a874e1287a06d5d850c": {
+      "id": "f2897a874e1287a06d5d850c",
+      "instance": "33a23e178face42c544c8bca",
+      "path": [
+        "apb_spi_master",
+        "u_txfifo",
+        "buffer"
+      ],
+      "name": "buffer",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 40,
+        "column": 40,
+        "endLine": 40,
+        "endColumn": 46
+      },
+      "width": null,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "",
+      "tracePath": [
+        "apb_spi_master",
+        "u_txfifo",
+        "buffer"
+      ]
+    },
+    "a1fdba4462260cd21715ea8a": {
+      "id": "a1fdba4462260cd21715ea8a",
+      "instance": "7413bbcec3e6abf5d6927907",
+      "path": [
+        "apb_spi_master",
+        "u_axiregs",
+        "spi_qwr"
+      ],
+      "name": "spi_qwr",
+      "location": {
+        "file": "3dce31471bf9d11db135",
+        "line": 64,
+        "column": 39,
+        "endLine": 64,
+        "endColumn": 46
+      },
+      "width": 1,
+      "direction": "OUTPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_axiregs",
+        "spi_qwr"
+      ]
+    },
+    "55ae02c8056eed862e88f031": {
+      "id": "55ae02c8056eed862e88f031",
+      "instance": "33a23e178face42c544c8bca",
+      "path": [
+        "apb_spi_master",
+        "u_txfifo",
+        "data_o"
+      ],
+      "name": "data_o",
+      "location": {
+        "file": "1d4863c82b7a1829f620",
+        "line": 27,
+        "column": 37,
+        "endLine": 27,
+        "endColumn": 43
+      },
+      "width": 32,
+      "direction": "OUTPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_txfifo",
+        "data_o"
+      ]
+    },
+    "714410e0f043d25448423380": {
+      "id": "714410e0f043d25448423380",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "spi_qwr"
+      ],
+      "name": "spi_qwr",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 35,
+        "column": 43,
+        "endLine": 35,
+        "endColumn": 50
+      },
+      "width": 1,
+      "direction": "INPUT",
+      "kind": "PORT",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "spi_qwr"
+      ]
+    },
+    "64dcc878e0cf27dfabcd5cce": {
+      "id": "64dcc878e0cf27dfabcd5cce",
+      "instance": "2d0c0f8985d473f987eb1880",
+      "path": [
+        "apb_spi_master",
+        "u_spictrl",
+        "en_quad"
+      ],
+      "name": "en_quad",
+      "location": {
+        "file": "1afe8c0849fdd2cb4902",
+        "line": 75,
+        "column": 9,
+        "endLine": 75,
+        "endColumn": 16
+      },
+      "width": 1,
+      "direction": "NONE",
+      "kind": "VAR",
+      "dtype": "logic",
+      "tracePath": [
+        "apb_spi_master",
+        "u_spictrl",
+        "en_quad"
+      ]
+    }
+  },
+  "cycles": [
+    "7761f85fe62c806226459f69",
+    "1cfd5e54815bbd9db2a72d9a",
+    "64991755ed8125a8fa778c07",
+    "eb24e7335a511ed360fa2667",
+    "fbde0eb413e2552a5cbfc621"
+  ],
+  "truncated": true,
+  "depth": 12,
+  "budget": 300,
+  "semantics": "static-candidate"
+}

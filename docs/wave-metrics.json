@@ -1,0 +1,38 @@
+[
+  {
+    "project": "demo",
+    "allSignalsMs": 0.547625,
+    "changesIncludingInitialValues": 136,
+    "decodedSignalBytes": 1508,
+    "headerBodyMs": 0.455375,
+    "lastTick": "220000",
+    "path": "examples/demo/.yard/run/wave.fst",
+    "timestamps": 45,
+    "uniqueSignals": 11,
+    "variables": 27
+  },
+  {
+    "project": "spi",
+    "allSignalsMs": 41.665084,
+    "changesIncludingInitialValues": 1050188,
+    "decodedSignalBytes": 5712317,
+    "headerBodyMs": 2.5325,
+    "lastTick": "2500105",
+    "path": "examples/spi/.yard/run/wave.fst",
+    "timestamps": 500022,
+    "uniqueSignals": 156,
+    "variables": 334
+  },
+  {
+    "project": "uvm",
+    "allSignalsMs": 0.57575,
+    "changesIncludingInitialValues": 1345,
+    "decodedSignalBytes": 13035,
+    "headerBodyMs": 0.41675,
+    "lastTick": "1555",
+    "path": "examples/uvm/.yard/run/wave.fst",
+    "timestamps": 312,
+    "uniqueSignals": 85,
+    "variables": 93
+  }
+]

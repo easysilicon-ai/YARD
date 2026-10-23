@@ -1,0 +1,154 @@
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location('yard', ROOT/'scripts/yard.py')
+yard = importlib.util.module_from_spec(spec); spec.loader.exec_module(yard)
+
+class AdapterTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='yard-test-')
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        for name in ['counter.sv','tb.sv','files.f','yard.json']:
+            shutil.copy(ROOT/'examples/demo'/name, self.root/name)
+        config=json.loads((self.root/'yard.json').read_text())
+        config['verilator']=str(ROOT.parent/'verilator/bin/verilator')
+        (self.root/'yard.json').write_text(json.dumps(config))
+        self.config=yard.manifest(self.root/'yard.json')
+        self.info=yard.build(self.config)
+    def api(self,action,**args): return yard.api(dict(manifest=str(self.root/'yard.json'), action=action, **args))
+    def instance(self,path):
+        with yard.database(self.config) as conn:
+            return yard.rows(conn,'instances','where path=?',(yard.encode(path),))[0]
+    def symbol(self,path,name):
+        return next(s for s in self.api('symbols',instance=self.instance(path)['id']) if s['name']==name)
+    def test_instance_and_generate_identity(self):
+        a=self.symbol(['tb','u0'],'count'); b=self.symbol(['tb','u1'],'count')
+        self.assertNotEqual(a['id'],b['id']); self.assertEqual(a['location'],b['location'])
+        self.assertEqual((a['width'],b['width']),(8,12))
+        g=self.instance(['tb','lanes[1]','unit_counter'])
+        self.assertEqual(g['parent'],self.instance(['tb','lanes[1]'])['id'])
+        self.assertEqual(g['parameters']['STEP'],"32'h2")
+        self.assertEqual(self.api('file_instances',file=a['location']['file']).__len__(),4)
+    def test_exact_source_resolution_and_references(self):
+        symbol=self.symbol(['tb','u1'],'count'); loc=symbol['location']
+        self.assertEqual(self.api('resolve',instance=symbol['instance'],file=loc['file'],line=loc['line'],column=loc['column'])[0]['id'],symbol['id'])
+        refs=self.api('references',id=symbol['id'])
+        self.assertTrue(any(r['access']=='WR' for r in refs));self.assertTrue(any(r['access']=='RD' for r in refs))
+        source=self.api('source',id=loc['file'])
+        self.assertEqual(source['content'].splitlines()[loc['line']-1][loc['column']-1:loc['endColumn']-1],'count')
+    def test_cache_reuse_snapshot_and_invalidation(self):
+        cached=yard.build(self.config);self.assertTrue(cached['cacheHit'])
+        source=self.symbol(['tb','u0'],'count')['location']['file']
+        old=self.api('source',id=source)['content']
+        (self.root/'counter.sv').write_text('// changed\n'+old)
+        self.assertTrue(self.api('source',id=source)['changed'])
+        self.assertEqual(self.api('source',id=source)['content'],old)
+        rebuilt=yard.build(self.config);self.assertFalse(rebuilt['cacheHit']);self.assertNotEqual(rebuilt['buildId'],self.info['buildId'])
+    def test_nested_filelist_and_include_are_dependencies(self):
+        (self.root/'inc.svh').write_text('`define COUNTER_WIDTH 8\n')
+        source=(self.root/'counter.sv').read_text().replace('WIDTH = 8','WIDTH = `COUNTER_WIDTH')
+        (self.root/'counter.sv').write_text('`include "inc.svh"\n'+source)
+        (self.root/'files.f').write_text('-f nested.f\n')
+        (self.root/'nested.f').write_text('+incdir+.\ncounter.sv\ntb.sv\n')
+        yard.build(self.config)
+        self.assertTrue(yard.build(self.config)['cacheHit'])
+        (self.root/'inc.svh').write_text('`define COUNTER_WIDTH 9\n')
+        self.assertFalse(yard.build(self.config)['cacheHit'])
+        self.assertEqual(self.symbol(['tb','lanes[0]','unit_counter'],'count')['width'],9)
+        (self.root/'nested.f').write_text('+incdir+.\n+define+OTHER_FLAG\ncounter.sv\ntb.sv\n')
+        self.assertFalse(yard.build(self.config)['cacheHit'])
+    def test_mapping_uses_full_paths_and_checks_width(self):
+        a=self.symbol(['tb','u0'],'count'); b=self.symbol(['tb','u1'],'count')
+        result=yard.bind(self.config,[{'path':['TOP','tb','u0','count'],'width':8},{'path':['tb','u1','count'],'width':8}])['bindings']
+        self.assertEqual(result[a['id']]['state'],'matched')
+        self.assertEqual(result[b['id']]['state'],'width_mismatch')
+        self.assertEqual(result[self.symbol(['tb','lanes[0]','unit_counter'],'count')['id']]['state'],'unmapped')
+    def test_escaped_identifier_and_ambiguous_wave(self):
+        signal=self.symbol(['tb'],'status.ready');self.assertEqual(signal['path'],['tb','status.ready'])
+        item={'path':['tb','status','ready'],'width':8}
+        result=yard.bind(self.config,[item])['bindings'][signal['id']]
+        self.assertEqual(result['state'],'matched');self.assertEqual(result['method'],'verilator-pretty-name')
+        self.assertEqual(yard.bind(self.config,[item,item])['bindings'][signal['id']]['state'],'ambiguous')
+    def test_failed_rebuild_preserves_index(self):
+        (self.root/'tb.sv').write_text('this is invalid HDL')
+        with self.assertRaises(RuntimeError):yard.build(self.config)
+        self.assertEqual(self.api('info')['buildId'],self.info['buildId'])
+        self.assertTrue(self.api('info')['sourceChanges'])
+    def test_wave_provenance_and_exact_session_time(self):
+        wave=self.root/'test.fst';wave.write_bytes(b'identity fixture, not parsed as waveform')
+        self.assertEqual(yard.wave_info(self.config,wave)['provenance'],'unverified')
+        wave.with_suffix('.fst.yard.json').write_text(json.dumps({'buildId':self.info['buildId'],'waveHash':yard.filehash(wave),'runId':'run-1'}))
+        self.assertEqual(yard.wave_info(self.config,wave)['provenance'],'verified')
+        wave.write_bytes(b'changed');self.assertEqual(yard.wave_info(self.config,wave)['provenance'],'mismatch')
+        state={'buildId':self.info['buildId'],'cursor':'9007199254740993','instance':self.info['root']}
+        self.api('session_save',session=state);self.assertEqual(self.api('session_load'),state)
+
+    def test_instance_array_and_packed_width(self):
+        path=self.root/'tb.sv'
+        text=path.read_text().replace('    always #5', '    counter #(.WIDTH(4)) bank[1:0](.clk, .rst_n, .count());\n    logic [1:0][7:0] packed_value;\n    logic [7:0] memory[4];\n    always #5')
+        path.write_text(text);yard.build(self.config)
+        a=self.symbol(['tb','bank[0]'],'count');b=self.symbol(['tb','bank[1]'],'count')
+        self.assertNotEqual(a['id'],b['id']);self.assertEqual(a['width'],4)
+        self.assertEqual(self.symbol(['tb'],'packed_value')['width'],16)
+        self.assertIsNone(self.symbol(['tb'],'memory')['width'])
+
+    def test_environment_change_invalidates_filelist_cache(self):
+        (self.root/'files.f').write_text('+define+CACHE_TEST=${YARD_TEST_DEFINE}\ncounter.sv\ntb.sv\n')
+        old=os.environ.get('YARD_TEST_DEFINE')
+        try:
+            os.environ['YARD_TEST_DEFINE']='1';one=yard.build(self.config)
+            self.assertTrue(yard.build(self.config)['cacheHit'])
+            os.environ['YARD_TEST_DEFINE']='2';two=yard.build(self.config)
+            self.assertFalse(two['cacheHit']);self.assertNotEqual(one['buildId'],two['buildId'])
+        finally:
+            if old is None:os.environ.pop('YARD_TEST_DEFINE',None)
+            else:os.environ['YARD_TEST_DEFINE']=old
+
+    def test_diagnostics_and_paged_queries(self):
+        result=self.api('diagnostics')
+        self.assertTrue(result['ok'])
+        self.assertTrue(any(c['key']=='verilator' and c['ok'] for c in result['checks']))
+        root=self.info['root']
+        page=self.api('children_page',parent=root,limit=1,offset=0)
+        self.assertEqual(len(page['items']),1)
+        instance=page['items'][0]
+        symbols=self.api('symbols_page',instance=instance['id'],limit=2,offset=0)
+        self.assertLessEqual(len(symbols['items']),2)
+        self.assertEqual(symbols['total'],len(self.api('symbols',instance=instance['id'])))
+        count=self.symbol(['tb','u0'],'count')
+        trackable=self.api('trackable',instance=count['instance'],file=count['location']['file'])
+        self.assertTrue(any(span['symbol']==count['id'] and span['name']=='count' for span in trackable))
+        top=self.api('instance',id=root)
+        top_trackable=self.api('trackable',instance=root,file=top['location']['file'])
+        self.assertTrue(any(span.get('kind')=='instance' and span['name']=='u0' for span in top_trackable))
+
+    def test_persistent_json_service_handles_multiple_requests(self):
+        process=subprocess.Popen(
+            [sys.executable,str(ROOT/'scripts/yard.py'),'serve'],
+            stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+        try:
+            for action in ('info','children'):
+                request={'manifest':str(self.root/'yard.json'),'action':action}
+                process.stdin.write(json.dumps(request)+'\n');process.stdin.flush()
+                response=json.loads(process.stdout.readline())
+                self.assertNotIn('error',response)
+                self.assertIn('result',response)
+            self.assertIsNone(process.poll())
+        finally:
+            process.stdin.close()
+            try: process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.terminate();process.wait(timeout=5)
+            process.stdout.close()
+
+if __name__=='__main__':unittest.main()

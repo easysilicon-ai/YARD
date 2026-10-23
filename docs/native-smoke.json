@@ -1,0 +1,40 @@
+{
+  "adapter": {
+    "executable": "/Users/yachting/develop/chip_toolchains/yard/src-tauri/target/release/bundle/macos/Yard.app/Contents/MacOS/yard-adapter",
+    "frozen": true
+  },
+  "buildId": "4ad444b3d648c721c4380c1b08f46f16ff2fbf36087d32dcde04e7a7506e451e",
+  "cursor": null,
+  "displayed": [],
+  "driverEnabled": false,
+  "health": {
+    "errors": [],
+    "raf": 1,
+    "resizes": 1,
+    "runner": "panicked=false None",
+    "url": "asset://localhost/%2FUsers%2Fyachting%2Fdevelop%2Fchip_toolchains%2Fyard%2Fexamples%2Fdemo%2F.yard%2Frun%2Fwave.fst",
+    "visibility": "visible"
+  },
+  "loaded": true,
+  "loadsEnabled": false,
+  "native": true,
+  "notice": "波形已加载，构建身份已验证。",
+  "origin": "tauri://localhost",
+  "phase": 1,
+  "project": "Counter lanes · 双向导航示例",
+  "selected": null,
+  "source": "96b330ba725d077b313f",
+  "sourceClick": false,
+  "sourceDoubleClick": false,
+  "sourceLine": 9,
+  "stage": "running",
+  "tracePosition": "",
+  "url": "tauri://localhost",
+  "waveform": {
+    "bytes": 902,
+    "hash": "acb08f83089f497803c4d3851f274b4f760631338a4bd6909829619a9fa9f247",
+    "path": "/Users/yachting/develop/chip_toolchains/yard/examples/demo/.yard/run/wave.fst",
+    "provenance": "verified",
+    "runId": "9c0fd1b2c39bd01160eae7b9b24ffa52138db27b39e67614da292631b6bbdb04"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "name": "Static trace regression",
+  "root": ".",
+  "top": "trace_top",
+  "sources": [
+    "design.sv"
+  ],
+  "flags": [
+    "-Wno-fatal"
+  ],
+  "verilator": "../../../verilator/bin/verilator"
+}

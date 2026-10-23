@@ -1,0 +1,17 @@
+{
+  "name": "Known failing Verilator stress probe",
+  "root": "../../../axi-matrix-accelerator",
+  "top": "comp_wrapper_tb16_stress",
+  "filelists": [
+    "scripts/filelist.f"
+  ],
+  "sources": [],
+  "flags": [
+    "--timing",
+    "-Wno-fatal"
+  ],
+  "waveform": "simulation_waveforms/wave_axi_ctrl_wrapper.vcd",
+  "schema": 1,
+  "verilator": "../verilator/bin/verilator",
+  "cache": ".yard/stress-probe"
+}

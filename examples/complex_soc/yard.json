@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "Complex mini SoC · APB + packet pipeline + telemetry",
+  "root": ".",
+  "verilator": "../../../verilator/bin/verilator",
+  "top": "complex_soc_tb",
+  "filelists": ["files.f"],
+  "sources": [],
+  "include_dirs": [],
+  "defines": [],
+  "parameters": {},
+  "flags": ["--timing", "--assert", "-Wno-fatal", "-Wno-WIDTHEXPAND", "-Wno-WIDTHTRUNC"],
+  "simulation": {},
+  "waveform": ".yard/run/complex_soc.fst"
+}

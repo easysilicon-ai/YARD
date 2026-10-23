@@ -1,0 +1,39 @@
+{
+  "name": "UVM pipe · data0_test",
+  "root": "../../../GettingVerilatorStartedWithUVM",
+  "top": "top",
+  "filelists": [],
+  "sources": [
+    ".cache/uvm/1800.2-2017-1.0/src/uvm_pkg.sv",
+    "sv/pipe_pkg.sv",
+    "sv/pipe_if.sv",
+    "rtl/pipe.v",
+    "tb/top.sv"
+  ],
+  "include_dirs": [
+    ".cache/uvm/1800.2-2017-1.0/src",
+    "sv",
+    "rtl",
+    "tb"
+  ],
+  "defines": [
+    "UVM_NO_DPI",
+    "UVM_REPORT_DISABLE_FILE_LINE"
+  ],
+  "flags": [
+    "--timing",
+    "-Wno-fatal",
+    "--timescale",
+    "1ns/1ns"
+  ],
+  "schema": 1,
+  "verilator": "../verilator/bin/verilator",
+  "simulation": {
+    "harness": "../yard/scripts/timing_main.cpp",
+    "args": [
+      "+UVM_TESTNAME=data0_test",
+      "+verilator+seed+1"
+    ]
+  },
+  "waveform": "../yard/examples/uvm/.yard/run/wave.fst"
+}

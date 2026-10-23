@@ -1,0 +1,9 @@
+{
+  "repository": "https://gitlab.com/surfer-project/surfer.git",
+  "commit": "db1ca915a989860f11c440b0a932b1f5fbce71b2",
+  "patch": "patches/surfer-yard-v1.patch",
+  "patchSha256": "942326d9f08ebce8590ca8d99ccbdb1e66b695256f693e4f0b0a5126128d16bd",
+  "rust": "1.98.1",
+  "wasmBindgen": "0.2.126",
+  "bridgeSchema": 1
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "name": "M4 hierarchy stress · 4096 leaves",
+  "root": ".",
+  "verilator": "../../../verilator/bin/verilator",
+  "top": "yard_stress_top",
+  "sources": ["design.sv"],
+  "flags": ["-Wno-fatal"],
+  "parameters": { "COUNT": 4096 }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Yard",
+  "version": "0.2.0",
+  "identifier": "dev.yard.workbench",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Yard \u00b7 HDL Debug Workbench",
+        "width": 1480,
+        "height": 960,
+        "minWidth": 980,
+        "minHeight": 640
+      }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": {
+          "allow": ["**"],
+          "requireLiteralLeadingDot": false
+        }
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "externalBin": ["binaries/yard-adapter"],
+    "category": "DeveloperTool",
+    "shortDescription": "SystemVerilog hierarchy, source tracing, and waveform workbench",
+    "longDescription": "Yard combines Verilator semantic elaboration with an embedded Surfer waveform viewer for hierarchy browsing, source tracing, and bidirectional waveform navigation."
+  }
+}
