@@ -464,3 +464,62 @@ test("complex SoC fixture loads generated hierarchy and internal waveform", asyn
       line: 21,
     });
 });
+
+test("hierarchy width and source height can be resized and persist", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.waitForFunction(() => (window as any).yard !== undefined);
+  await page.evaluate(() => localStorage.removeItem("yard:pane-layout:v1"));
+  await page.reload();
+  await page.waitForFunction(() => (window as any).yard !== undefined);
+
+  const sidebarBefore = await page
+    .locator("aside")
+    .evaluate((element) => element.getBoundingClientRect().width);
+  const sidebarHandle = await page.locator("#sidebar-resizer").boundingBox();
+  expect(sidebarHandle).not.toBeNull();
+  await page.mouse.move(sidebarHandle!.x + 3, sidebarHandle!.y + 50);
+  await page.mouse.down();
+  await page.mouse.move(sidebarHandle!.x + 93, sidebarHandle!.y + 50, {
+    steps: 5,
+  });
+  await page.mouse.up();
+  const sidebarAfter = await page
+    .locator("aside")
+    .evaluate((element) => element.getBoundingClientRect().width);
+  expect(sidebarAfter).toBeGreaterThan(sidebarBefore + 70);
+
+  const sourceBefore = await page
+    .locator("#source")
+    .evaluate((element) => element.getBoundingClientRect().height);
+  const sourceHandle = await page.locator("#source-resizer").boundingBox();
+  expect(sourceHandle).not.toBeNull();
+  await page.mouse.move(sourceHandle!.x + 100, sourceHandle!.y + 3);
+  await page.mouse.down();
+  await page.mouse.move(sourceHandle!.x + 100, sourceHandle!.y - 73, {
+    steps: 5,
+  });
+  await page.mouse.up();
+  const sourceAfter = await page
+    .locator("#source")
+    .evaluate((element) => element.getBoundingClientRect().height);
+  expect(sourceAfter).toBeLessThan(sourceBefore - 55);
+
+  const stored = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("yard:pane-layout:v1")!),
+  );
+  expect(stored).toEqual({
+    sidebarWidth: Math.round(sidebarAfter),
+    sourceHeight: Math.round(sourceAfter),
+  });
+  await page.reload();
+  await expect(page.locator("#sidebar-resizer")).toHaveAttribute(
+    "aria-valuenow",
+    String(stored.sidebarWidth),
+  );
+  await expect(page.locator("#source-resizer")).toHaveAttribute(
+    "aria-valuenow",
+    String(stored.sourceHeight),
+  );
+});

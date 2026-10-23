@@ -84,9 +84,9 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
 $("app").innerHTML =
   `<header><div class="brand"><b>Y</b><strong>YARD</strong><span>HDL DEBUG WORKBENCH</span></div><span class="milestone">MVP · M0—M4</span><button id="diagnostics">环境诊断</button><button id="save">保存会话</button></header>
 <div class="projectbar"><label>项目</label><input id="manifest" aria-label="项目配置路径" value="examples/demo/yard.json"><button id="open" class="primary">打开 / 索引</button><button id="rebuild">重新索引</button><button id="simulate">编译并仿真</button><div id="job-progress" hidden><progress id="progress" max="100" value="0"></progress><span id="progress-text"></span><button id="cancel-job">取消</button></div></div>
-<div class="workspace"><aside><div class="panel-title">DESIGN HIERARCHY <span id="instance-count"></span></div><input id="search" placeholder="搜索实例路径…" aria-label="搜索实例"><div id="tree"></div><div class="panel-title symbols-title">INSTANCE SIGNALS <span id="symbol-count"></span></div><div id="symbols"></div></aside>
+<div class="workspace"><aside><div class="panel-title">DESIGN HIERARCHY <span id="instance-count"></span></div><input id="search" placeholder="搜索实例路径…" aria-label="搜索实例"><div id="tree"></div><div class="panel-title symbols-title">INSTANCE SIGNALS <span id="symbol-count"></span></div><div id="symbols"></div></aside><div id="sidebar-resizer" class="pane-resizer vertical" role="separator" aria-label="调整层级窗格宽度" aria-orientation="vertical" tabindex="0" title="拖动调整层级窗格宽度；双击恢复默认"></div>
 <main><div class="sourcebar"><span id="context"><span>INSTANCE</span><strong id="instance-path">—</strong><span id="parameters"></span><select id="instance-options" aria-label="源码实例上下文" hidden></select></span><button id="back" title="后退">←</button><button id="forward" title="前进">→</button><select id="files" aria-label="源码文件"></select><button id="definition">定义</button><button id="parent-connection" disabled title="向上一级：端口跳到实际连接，其他情况跳到当前实例的例化位置">↑ 上层连接</button><span class="source-trace-tools"><button id="trace-driver" disabled title="跳到第一个 Driver；也可在源码中双击信号">Driver</button><button id="trace-load" disabled title="跳到第一个 Load">Loads</button><button id="trace-previous" disabled aria-label="上一个追踪位置" title="上一个追踪位置">↑</button><button id="trace-next" disabled aria-label="下一个追踪位置" title="下一个追踪位置">↓</button><span id="trace-position"></span></span><button id="add-wave" class="primary compact" disabled>＋波形</button></div><section id="source"><div id="editor"></div></section>
-<section id="lower-pane"><div class="sheet-tabs"><button id="wave-tab" class="active">WAVEFORM <span id="wave-state">等待波形</span></button><button id="trace-tab">TRACE</button></div><div id="wave-sheet" class="sheet"><div class="wavebar"><input id="wave-path" aria-label="波形路径" placeholder="FST / VCD 路径"><button id="load-wave">加载 / 重载</button><input id="cursor" aria-label="时间 tick" placeholder="时间 tick"><button id="go-time">定位</button></div><div id="wave-container"></div></div><div id="trace-sheet" class="sheet" hidden><div id="inspector"><div class="trace-summary"><strong id="selected-symbol">选择源码或左侧信号</strong><span id="symbol-detail"></span><div class="trace-actions"><button id="drivers" disabled>展开 Drivers</button><button id="loads" disabled>展开 Loads</button><label>深度 <input id="trace-depth" type="number" min="1" max="32" value="6"></label><label><input id="trace-controls" type="checkbox" checked> 控制依赖</label></div></div><div class="trace-content"><div id="trace-results"></div><div class="trace-secondary"><div id="calls"></div><div id="references"></div></div></div></div></div></section></main></div>
+<div id="source-resizer" class="pane-resizer horizontal" role="separator" aria-label="调整源码窗格高度" aria-orientation="horizontal" tabindex="0" title="拖动调整源码窗格高度；双击恢复默认"></div><section id="lower-pane"><div class="sheet-tabs"><button id="wave-tab" class="active">WAVEFORM <span id="wave-state">等待波形</span></button><button id="trace-tab">TRACE</button></div><div id="wave-sheet" class="sheet"><div class="wavebar"><input id="wave-path" aria-label="波形路径" placeholder="FST / VCD 路径"><button id="load-wave">加载 / 重载</button><input id="cursor" aria-label="时间 tick" placeholder="时间 tick"><button id="go-time">定位</button></div><div id="wave-container"></div></div><div id="trace-sheet" class="sheet" hidden><div id="inspector"><div class="trace-summary"><strong id="selected-symbol">选择源码或左侧信号</strong><span id="symbol-detail"></span><div class="trace-actions"><button id="drivers" disabled>展开 Drivers</button><button id="loads" disabled>展开 Loads</button><label>深度 <input id="trace-depth" type="number" min="1" max="32" value="6"></label><label><input id="trace-controls" type="checkbox" checked> 控制依赖</label></div></div><div class="trace-content"><div id="trace-results"></div><div class="trace-secondary"><div id="calls"></div><div id="references"></div></div></div></div></div></section></main></div>
 <footer><span id="project-status">NO PROJECT</span><span id="notice" role="status">打开项目，建立源码与波形的关联。</span><span id="time-status">时间单位随波形</span><span>Verilator × Surfer</span></footer>
 <dialog id="diagnostic-dialog"><form method="dialog"><div class="dialog-title"><strong>环境与工程诊断</strong><button aria-label="关闭">×</button></div><div id="diagnostic-platform"></div><div id="diagnostic-list"></div><div id="diagnostic-logs"></div></form></dialog>`;
 const editor = monaco.editor.create($("editor"), {
@@ -108,6 +108,172 @@ const decoration = editor.createDecorationsCollection();
 const trackableDecoration = editor.createDecorationsCollection();
 const selectedSymbolDecoration = editor.createDecorationsCollection();
 const waveform = new Waveform($("wave-container"));
+const paneLayoutKey = "yard:pane-layout:v1";
+const workspace = document.querySelector<HTMLElement>(".workspace")!;
+const mainPane = document.querySelector<HTMLElement>("main")!;
+const sidebar = document.querySelector<HTMLElement>("aside")!;
+const sourcePane = $("source");
+const sidebarResizer = $("sidebar-resizer");
+const sourceResizer = $("source-resizer");
+const minimumSidebarWidth = 180;
+const minimumMainWidth = 520;
+const minimumSourceHeight = 120;
+const minimumLowerHeight = 140;
+type PaneLayout = { sidebarWidth?: number; sourceHeight?: number };
+let paneLayout: PaneLayout = {};
+try {
+  paneLayout = JSON.parse(localStorage.getItem(paneLayoutKey) ?? "{}");
+} catch {
+  paneLayout = {};
+}
+function savePaneLayout() {
+  try {
+    localStorage.setItem(paneLayoutKey, JSON.stringify(paneLayout));
+  } catch {
+    // Resizing still works when persistent browser storage is unavailable.
+  }
+}
+function relayoutPanes(includeWaveform = false) {
+  editor.layout();
+  if (includeWaveform)
+    waveform.frame.contentWindow?.dispatchEvent(new Event("resize"));
+}
+function setSidebarWidth(width: number, persist = false) {
+  const maximum = Math.max(
+    minimumSidebarWidth,
+    workspace.clientWidth - minimumMainWidth - sidebarResizer.offsetWidth,
+  );
+  const value = Math.round(
+    Math.min(maximum, Math.max(minimumSidebarWidth, width)),
+  );
+  workspace.style.setProperty("--sidebar-width", `${value}px`);
+  sidebarResizer.setAttribute("aria-valuemin", String(minimumSidebarWidth));
+  sidebarResizer.setAttribute("aria-valuemax", String(Math.round(maximum)));
+  sidebarResizer.setAttribute("aria-valuenow", String(value));
+  if (persist) {
+    paneLayout.sidebarWidth = value;
+    savePaneLayout();
+  }
+  relayoutPanes();
+}
+function maximumSourceHeight() {
+  return Math.max(
+    minimumSourceHeight,
+    mainPane.getBoundingClientRect().bottom -
+      sourcePane.getBoundingClientRect().top -
+      sourceResizer.offsetHeight -
+      minimumLowerHeight,
+  );
+}
+function setSourceHeight(height: number, persist = false) {
+  const maximum = maximumSourceHeight();
+  const value = Math.round(
+    Math.min(maximum, Math.max(minimumSourceHeight, height)),
+  );
+  mainPane.style.setProperty("--source-height", `${value}px`);
+  sourceResizer.setAttribute("aria-valuemin", String(minimumSourceHeight));
+  sourceResizer.setAttribute("aria-valuemax", String(Math.round(maximum)));
+  sourceResizer.setAttribute("aria-valuenow", String(value));
+  if (persist) {
+    paneLayout.sourceHeight = value;
+    savePaneLayout();
+  }
+  relayoutPanes();
+}
+function finishPaneResize(className: string) {
+  document.body.classList.remove(className, "resizing-panes");
+  relayoutPanes(true);
+}
+sidebarResizer.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  sidebarResizer.setPointerCapture(event.pointerId);
+  document.body.classList.add("resizing-columns", "resizing-panes");
+  const move = (moveEvent: PointerEvent) => {
+    setSidebarWidth(moveEvent.clientX - workspace.getBoundingClientRect().left);
+  };
+  const finish = () => {
+    sidebarResizer.removeEventListener("pointermove", move);
+    sidebarResizer.removeEventListener("pointerup", finish);
+    sidebarResizer.removeEventListener("pointercancel", finish);
+    setSidebarWidth(sidebar.getBoundingClientRect().width, true);
+    finishPaneResize("resizing-columns");
+  };
+  sidebarResizer.addEventListener("pointermove", move);
+  sidebarResizer.addEventListener("pointerup", finish);
+  sidebarResizer.addEventListener("pointercancel", finish);
+});
+sourceResizer.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  sourceResizer.setPointerCapture(event.pointerId);
+  document.body.classList.add("resizing-rows", "resizing-panes");
+  const move = (moveEvent: PointerEvent) => {
+    setSourceHeight(moveEvent.clientY - sourcePane.getBoundingClientRect().top);
+  };
+  const finish = () => {
+    sourceResizer.removeEventListener("pointermove", move);
+    sourceResizer.removeEventListener("pointerup", finish);
+    sourceResizer.removeEventListener("pointercancel", finish);
+    setSourceHeight(sourcePane.getBoundingClientRect().height, true);
+    finishPaneResize("resizing-rows");
+  };
+  sourceResizer.addEventListener("pointermove", move);
+  sourceResizer.addEventListener("pointerup", finish);
+  sourceResizer.addEventListener("pointercancel", finish);
+});
+sidebarResizer.addEventListener("keydown", (event) => {
+  const delta =
+    event.key === "ArrowLeft" ? -16 : event.key === "ArrowRight" ? 16 : 0;
+  if (!delta && event.key !== "Home" && event.key !== "End") return;
+  event.preventDefault();
+  const width =
+    event.key === "Home"
+      ? minimumSidebarWidth
+      : event.key === "End"
+        ? workspace.clientWidth
+        : sidebar.getBoundingClientRect().width + delta;
+  setSidebarWidth(width, true);
+  relayoutPanes(true);
+});
+sourceResizer.addEventListener("keydown", (event) => {
+  const delta =
+    event.key === "ArrowUp" ? -16 : event.key === "ArrowDown" ? 16 : 0;
+  if (!delta && event.key !== "Home" && event.key !== "End") return;
+  event.preventDefault();
+  const height =
+    event.key === "Home"
+      ? minimumSourceHeight
+      : event.key === "End"
+        ? maximumSourceHeight()
+        : sourcePane.getBoundingClientRect().height + delta;
+  setSourceHeight(height, true);
+  relayoutPanes(true);
+});
+sidebarResizer.ondblclick = () =>
+  setSidebarWidth(innerWidth <= 1000 ? 225 : 270, true);
+sourceResizer.ondblclick = () =>
+  setSourceHeight(
+    (mainPane.clientHeight -
+      document.querySelector<HTMLElement>(".sourcebar")!.offsetHeight) *
+      0.54,
+    true,
+  );
+requestAnimationFrame(() => {
+  setSidebarWidth(paneLayout.sidebarWidth ?? (innerWidth <= 1000 ? 225 : 270));
+  setSourceHeight(
+    paneLayout.sourceHeight ??
+      (mainPane.clientHeight -
+        document.querySelector<HTMLElement>(".sourcebar")!.offsetHeight) *
+        0.54,
+  );
+  relayoutPanes(true);
+});
+window.addEventListener("resize", () => {
+  setSidebarWidth(sidebar.getBoundingClientRect().width);
+  setSourceHeight(sourcePane.getBoundingClientRect().height);
+  relayoutPanes(true);
+});
 let project: Project | null = null,
   manifest = "",
   currentInstance: Instance | null = null,

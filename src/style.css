@@ -156,16 +156,67 @@ header button {
   color: #f3b4ba;
 }
 .workspace {
+  --sidebar-width: 270px;
   height: calc(100vh - 108px);
   display: flex;
+  min-width: 0;
 }
 aside {
-  width: 270px;
-  min-width: 200px;
-  border-right: 1px solid #313a47;
+  width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width);
+  min-width: 0;
   background: #171e28;
   display: flex;
   flex-direction: column;
+}
+.pane-resizer {
+  position: relative;
+  flex: 0 0 auto;
+  z-index: 8;
+  background: #18212b;
+  touch-action: none;
+  outline: none;
+}
+.pane-resizer::after {
+  content: "";
+  position: absolute;
+  background: #344351;
+  transition:
+    background 100ms ease,
+    box-shadow 100ms ease;
+}
+.pane-resizer:hover::after,
+.pane-resizer:focus-visible::after,
+body.resizing-panes .pane-resizer::after {
+  background: #65c6b3;
+  box-shadow: 0 0 5px #65c6b388;
+}
+.pane-resizer.vertical {
+  width: 6px;
+  cursor: col-resize;
+}
+.pane-resizer.vertical::after {
+  inset: 0 2px;
+}
+.pane-resizer.horizontal {
+  height: 6px;
+  cursor: row-resize;
+}
+.pane-resizer.horizontal::after {
+  inset: 2px 0;
+}
+body.resizing-columns,
+body.resizing-columns * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+body.resizing-rows,
+body.resizing-rows * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+body.resizing-panes iframe {
+  pointer-events: none;
 }
 .panel-title {
   font-size: 10px;
@@ -349,9 +400,8 @@ main {
   text-overflow: ellipsis;
 }
 #source {
-  flex: 1 1 54%;
-  min-height: 210px;
-  border-bottom: 1px solid #344451;
+  flex: 0 0 var(--source-height, 54%);
+  min-height: 120px;
 }
 #editor {
   height: 100%;
@@ -410,8 +460,8 @@ main {
   border-color: #9f7b38;
 }
 #lower-pane {
-  flex: 1 1 46%;
-  min-height: 175px;
+  flex: 1 1 auto;
+  min-height: 140px;
   display: flex;
   flex-direction: column;
 }
@@ -597,11 +647,11 @@ dialog form {
   overflow-wrap: anywhere;
 }
 @media (max-width: 1000px) {
+  .workspace {
+    --sidebar-width: 225px;
+  }
   .brand span {
     display: none;
-  }
-  aside {
-    width: 225px;
   }
   #cursor {
     width: 85px;
