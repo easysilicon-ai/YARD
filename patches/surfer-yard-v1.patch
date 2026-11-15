@@ -11,6 +11,50 @@ index 3f06c64..103eac4 100644
  show_menu = true
  show_toolbar = true
  show_ticks = true
+diff --git a/libsurfer/src/drawing_canvas.rs b/libsurfer/src/drawing_canvas.rs
+index 530269d..f664e59 100644
+--- a/libsurfer/src/drawing_canvas.rs
++++ b/libsurfer/src/drawing_canvas.rs
+@@ -784,14 +784,36 @@ impl SystemState {
+             None
+         };
+ 
+-        // Handle cursor
++        // Handle cursor. Yard: snap against canonical row geometry (first row at
++        // y = 0); the raw canvas y missed the row, so edges never snapped.
++        let row_offset = self.default_timeline_offset() - waves.scroll_offset;
+         if handle_cursor
+-            && let Some(snap_point) =
+-                self.snap_to_edge(pointer_pos_canvas, waves, frame_width, viewport_idx)
++            && let Some(snap_point) = self.snap_to_edge(
++                pointer_pos_canvas.map(|p| Pos2::new(p.x, p.y - row_offset)),
++                waves,
++                frame_width,
++                viewport_idx,
++            )
+         {
+             msgs.push(Message::CursorSet(snap_point));
+         }
+ 
++        // Yard: double-clicking a signal row (typically on an edge) asks the host
++        // to reveal that signal in source. The time is snapped like the cursor.
++        // Row geometry is canonical (first row at y = 0), so remove the timeline
++        // band and scroll offset before looking up the row under the pointer.
++        if !modifiers.command
++            && response.double_clicked_by(PointerButton::Primary)
++            && let Some(pos) = pointer_pos_canvas
++            && let row_pos = Pos2::new(pos.x, pos.y - row_offset)
++            && let Some(item_ref) = waves.item_ref_at_canvas_y(row_pos.y)
++            && let Some(DisplayedItem::Variable(variable)) = waves.displayed_items.get(&item_ref)
++            && let Some(time) = self.snap_to_edge(Some(row_pos), waves, frame_width, viewport_idx)
++        {
++            crate::wasm_api::yard_activate(variable.variable_ref.full_path(), &time);
++            msgs.push(Message::CursorSet(time));
++        }
++
+         // Draw background
+         painter.rect_filled(
+             response.rect,
 diff --git a/libsurfer/src/view.rs b/libsurfer/src/view.rs
 index 7e5b47f..4173d02 100644
 --- a/libsurfer/src/view.rs
@@ -25,10 +69,29 @@ index 7e5b47f..4173d02 100644
          #[cfg(feature = "performance_plot")]
          self.timing.borrow_mut().start_frame();
 diff --git a/libsurfer/src/wasm_api.rs b/libsurfer/src/wasm_api.rs
-index 49b8317..b4d88c1 100644
+index 49b8317..2a917c5 100644
 --- a/libsurfer/src/wasm_api.rs
 +++ b/libsurfer/src/wasm_api.rs
-@@ -79,6 +79,30 @@ impl WebHandle {
+@@ -36,6 +36,18 @@ use crate::wave_source::CxxrtlKind;
+ pub(crate) static MESSAGE_QUEUE: LazyLock<Mutex<Vec<Message>>> =
+     LazyLock::new(|| Mutex::new(vec![]));
+ 
++/// Yard: last primary double-click on a waveform row (sequence, variable path, edge-snapped time).
++/// The host polls it through `yard_snapshot`; Surfer behaviour is otherwise unchanged.
++pub(crate) static YARD_ACTIVATION: std::sync::Mutex<Option<(u64, Vec<String>, String)>> =
++    std::sync::Mutex::new(None);
++
++pub(crate) fn yard_activate(path: Vec<String>, time: &BigInt) {
++    if let Ok(mut slot) = YARD_ACTIVATION.lock() {
++        let seq = slot.as_ref().map_or(1, |(seq, _, _)| seq + 1);
++        *slot = Some((seq, path, time.to_string()));
++    }
++}
++
+ static QUERY_QUEUE: LazyLock<tokio::sync::Mutex<VecDeque<Callback>>> =
+     LazyLock::new(|| tokio::sync::Mutex::new(VecDeque::new()));
+ 
+@@ -79,6 +91,30 @@ impl WebHandle {
          }
      }
  
@@ -59,7 +122,7 @@ index 49b8317..b4d88c1 100644
      /// Call this once from JavaScript to start your app.
      #[wasm_bindgen]
      pub async fn start(
-@@ -372,3 +396,69 @@ fn vcd_from_url() -> UrlArgs {
+@@ -372,3 +408,71 @@ fn vcd_from_url() -> UrlArgs {
              .and_then(|p| p.get("startup_commands")),
      }
  }
@@ -91,7 +154,9 @@ index 49b8317..b4d88c1 100644
 +            "cursor":waves.cursor.as_ref().map(ToString::to_string),
 +            "timescale":serde_json::to_value(container.metadata().timescale).ok(),
 +            "maxTime":container.max_timestamp().map(|t| t.to_string()),
-+            "viewports":waves.viewports}).to_string())
++            "viewports":waves.viewports,
++            "activation":YARD_ACTIVATION.lock().ok().and_then(|a| a.as_ref().map(|(seq, path, time)|
++                serde_json::json!({"seq":seq,"path":path,"time":time})))}).to_string())
 +    })).await
 +}
 +

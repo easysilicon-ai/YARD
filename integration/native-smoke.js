@@ -120,7 +120,7 @@
         displayed: state?.snapshot?.displayed,
         cursor: state?.snapshot?.cursor,
         sourceSymbol: state?.currentSymbol?.path,
-        binding: state?.bindings?.bindings[state?.currentSymbol?.id]?.state,
+        binding: state?.bindingCache?.get(state?.currentSymbol?.id)?.state,
       },
     })
     .catch(console.error);

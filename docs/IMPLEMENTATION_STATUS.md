@@ -22,6 +22,26 @@
 | 诊断 | `scripts/yard.py`、`src/main.ts` | Verilator、工程、缓存、磁盘、SQLite、波形和日志结构化检查 |
 | 发布包 | `scripts/build-sidecar.sh`、`scripts/package.sh`、`.github/workflows/package.yml` | macOS 0.2.0 app/DMG 和自包含 adapter 原生 smoke 通过；Ubuntu CI 生成 deb/AppImage |
 
+## 2026-11-14 增量：大工程性能与 Verdi 风格联动
+
+| 方面 | 实现 | 证据 |
+| --- | --- | --- |
+| 模块级分析模板 | `scripts/yard.py` `module_template`、`scripts/trace_index.py` | 压力样例计数与旧实现一致（8193/45062/49154/90115）；首次索引 7.9 s → 2.9 s |
+| 索引 schema 3 | 实例/符号/语句加索引列，`stmt_templates` 去重常量 payload，建库关闭 journal 并批量写入 | 65537 实例、360454 信号：156 s → 25 s，峰值 RSS 1.06 → 0.88 GiB，数据库 956 → 765 MB |
+| 交互查询 | dev server 改为长驻 `serve` adapter；SQLite 连接缓存；`ancestors` 一次返回祖先链 | `docs/m4-performance.json`：P95 0.2–13 ms（原 41–46 ms，基本是 Python 进程启动开销） |
+| 全设计信号搜索 | `signal_search`：同名先列出，通配符/层级片段，按索引顺序分页，层级片段先收窄实例 | 360454 信号：5–100 ms |
+| 波形绑定 | `bind store` 写 `.yard/bindings.sqlite`，信号随查询附带 `binding`；`wave_lookup` 反查 | 36 万个 dump 信号绑定 4.5 s，浏览器只收摘要（旧方式响应 97 MiB） |
+| 波形双击 → 源码 Driver | Surfer 补丁记录双击行与吸附时间（`activation`），Yard 跳到第一个静态 Driver 并移动游标；声明处初始化排在真实赋值之后，无 Driver 时回退到声明 | e2e “double-clicking a waveform edge jumps to the signal driver…”、“…ranks real assignments before the declaration initializer”（去掉排序后会失败） |
+| 游标吸附修正 | 补丁在查行前扣除时间轴/滚动偏移；固定版本的波形区点击从不吸附跳变沿 | 双击后 `cursor` 精确为跳变时间（115000） |
+| 源码 ↔ 波形选择同步 | 已显示的信号在源码选中时同步 focus Surfer 行 | e2e |
+| 信号过滤/端口/批量加波形 | INSTANCE SIGNALS 过滤、端口、→波形；TRACE“全部加入波形” | e2e “design-wide signal search…” |
+| 悬停与编辑器功能 | 显式加载 Monaco hover/find/contextmenu/folding/bracketMatching（此前未加载，右键菜单/悬停/查找均不可用） | e2e 悬停断言 |
+| 快捷键 | Alt+D/L/W/U、Alt+←/→ | — |
+
+本轮验收（2026-11-14，arm64 macOS）：`tests/` 25 项 Python 回归通过（`docs/backend-tests.txt`）；`src-tauri` 3 项 Rust 单元测试通过；10 项浏览器端到端测试通过（`docs/browser-tests.txt`），整套连续重复 3 次 30/30 通过；`npm run build` 通过；重新打包 app/DMG 后 `scripts/smoke-native.py` 通过（`docs/native-smoke.json`）。`docs/m4-ui-performance.json`：首批 250 行展开 72–90 ms（测量前等待打开流程结束），帧间隔 P95 16.7 ms。UI 基准运行中出现过 2 次 60 s 打开超时（共 7 次），之后 15 次以上连续打开均未复现，原因未定位。
+
+边界：源码区仍不显示游标处的运行时信号值，双击跳的是声明而非“实际驱动这次跳变的语句”（动态因果追踪仍属后续阶段）。
+
 ## M4 工程化与发布
 
 - Rust 和浏览器开发后端都用独立任务管理器执行长任务，进度通过 stderr 结构化事件上报。取消会终止进程组；索引先写 `design.new.sqlite`，只有成功后才原子替换旧库。

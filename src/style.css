@@ -756,3 +756,75 @@ dialog form {
   font-size: 10px;
   padding: 3px 5px;
 }
+.search-row,
+.symbol-tools {
+  display: flex;
+  gap: 5px;
+  margin: 0 8px 6px;
+  min-width: 0;
+}
+.search-row select {
+  flex: 0 0 auto;
+  background: #1d2531;
+  color: #dbe2ee;
+  border: 1px solid #364153;
+  border-radius: 4px;
+  padding: 4px;
+}
+.search-row input,
+.symbol-tools input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 7px;
+}
+.symbol-tools button {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  font-size: 11px;
+}
+.symbol-tools button.active {
+  background: #24403f;
+  border-color: #65c6b3;
+  color: #9fe3d5;
+}
+.search-summary {
+  font-size: 11px;
+  color: #8699b2;
+  padding: 2px 4px 6px;
+}
+.signal-hit {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 5px auto;
+  column-gap: 8px;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  text-align: left;
+  padding: 4px 6px;
+}
+.signal-hit:hover {
+  background: #202d3d;
+}
+.signal-hit i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  grid-row: span 2;
+}
+.signal-hit span,
+.signal-hit small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.signal-hit small {
+  grid-column: 2;
+  font-size: 10px;
+  color: #6e849e;
+}
+footer .hint {
+  cursor: help;
+  color: #8fc6bc;
+}

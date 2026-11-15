@@ -21,10 +21,23 @@ def command(args, stdin=None):
         raise RuntimeError(result.stdout + result.stderr)
     return result, elapsed
 
+MANIFEST = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else MANIFEST
+REPORT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT/'docs/m4-performance.json'
+# Interactive queries go through the long-lived `serve` adapter, exactly as the
+# desktop host and the dev server use it; process start-up is not query latency.
+SERVICE = None
 def rpc(action, **args):
+    global SERVICE
+    if SERVICE is None:
+        SERVICE = subprocess.Popen([sys.executable, str(ADAPTER), 'serve'], stdin=subprocess.PIPE,
+                                   stdout=subprocess.PIPE, text=True, cwd=ROOT)
     request = json.dumps({'manifest': str(MANIFEST), 'action': action, **args})
-    result, elapsed = command([sys.executable, str(ADAPTER), 'rpc'], request)
-    return json.loads(result.stdout)['result'], elapsed
+    start = time.perf_counter()
+    SERVICE.stdin.write(request + '\n'); SERVICE.stdin.flush()
+    response = json.loads(SERVICE.stdout.readline())
+    elapsed = (time.perf_counter() - start) * 1000
+    if 'error' in response: raise RuntimeError(response['error'])
+    return response['result'], elapsed
 
 def percentile(values, fraction):
     return sorted(values)[min(len(values)-1, int(len(values)*fraction))]
@@ -45,9 +58,16 @@ operations = {
     'symbolPage': ('symbols_page', {'instance': leaf, 'limit': 250, 'offset': 0}),
     'search': ('search', {'query': 'generated_leaf[2048]'}),
     'source': ('source', {'id': source_id}),
+    'signalSearch': ('signal_search', {'query': 'state_7', 'limit': 200}),
+    'scopedSignalSearch': ('signal_search', {'query': 'generated_leaf[2048].leaf.data*'}),
+    'ancestors': ('ancestors', {'id': leaf}),
+    'traceDrivers': ('trace', {'id': None, 'direction': 'drivers', 'depth': 6, 'budget': 150}),
 }
+leaf_symbols, _ = rpc('symbols_page', instance=leaf, limit=250, offset=0)
+operations['traceDrivers'][1]['id'] = next(s['id'] for s in leaf_symbols['items'] if s['name'] == 'data_out')
 latency = {}
 for name, (action, args) in operations.items():
+    rpc(action, **args)  # warm the persistent service and SQLite page cache
     values = [rpc(action, **args)[1] for _ in range(25)]
     latency[name] = {
         'p50Ms': statistics.median(values),
@@ -71,6 +91,7 @@ report = {
     'firstIndexMs': first_ms,
     'cachedOpenMs': cached_ms,
     'peakChildRssBytes': peak,
+    'adapterMode': 'serve',
     'latency': latency,
     'limits': {
         'firstIndexMs': 60000,
@@ -85,7 +106,7 @@ report['passed'] = (
     peak < report['limits']['peakRssBytes'] and
     all(item['p95Ms'] < report['limits']['queryP95Ms'] for item in latency.values())
 )
-(ROOT/'docs/m4-performance.json').write_text(json.dumps(report, indent=2) + '\n')
+REPORT.write_text(json.dumps(report, indent=2) + '\n')
 print(json.dumps(report, indent=2))
 if not report['passed']:
     raise SystemExit(1)

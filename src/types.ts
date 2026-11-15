@@ -17,8 +17,15 @@ export interface Instance {
   instantiation: Span | null;
   parameters: Record<string, string>;
 }
+export interface Binding {
+  state: "matched" | "ambiguous" | "unmapped" | "width_mismatch" | string;
+  method?: string;
+  waves: Wave[];
+}
 export interface SymbolInfo {
   id: string;
+  binding?: Binding;
+  definition?: string;
   instance: string;
   path: string[];
   name: string;
@@ -65,10 +72,19 @@ export interface Snapshot {
   maxTime: string;
   timescale: unknown;
   viewports: unknown[];
+  activation?: { seq: number; path: string[]; time: string } | null;
 }
-export interface Bindings {
-  bindings: Record<string, { state: string; waves: Wave[] }>;
-  reverse: Record<string, string[]>;
+export interface BindingSummary {
+  summary: Record<string, number>;
+  symbols: number;
+  signals: number;
+  buildId: string;
+}
+export interface Page<T> {
+  items: T[];
+  total: number;
+  nextOffset: number | null;
+  truncated?: boolean;
 }
 export interface JobProgress {
   stage: string;

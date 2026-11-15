@@ -132,6 +132,64 @@ class AdapterTests(unittest.TestCase):
         top_trackable=self.api('trackable',instance=root,file=top['location']['file'])
         self.assertTrue(any(span.get('kind')=='instance' and span['name']=='u0' for span in top_trackable))
 
+    def test_named_port_connection_anchors_on_operand_not_port_name(self):
+        # Verilator locates a pin at its start, so `.clk(clk)` is ambiguous
+        # between the child's port name and the connected signal.
+        def anchor(line, column, token='clk'):
+            position={'file':'f','line':1,'column':column,'endLine':1,'endColumn':column+4}
+            found=yard.normalize_token_location(position,token,{'f':[line]})
+            return found and line[found['column']-1:found['endColumn']-1], found and found['column']
+        text='  .en(~b), .clk(clk));'
+        self.assertEqual(anchor(text,12),('clk',17))
+        text='    .clk                        (clk),'
+        self.assertEqual(anchor(text,5),('clk',34))
+        self.assertEqual(anchor('  .clk (  clk  ) ,',3),('clk',11))
+        self.assertEqual(anchor('  .clk,',3),('clk',4))  # implicit connection keeps its only token
+        self.assertEqual(anchor('  x u(.q(a), .clk(clk_n));',13),(None,None))
+        # Real design: no stored reference may sit on a `.name(` port-name token.
+        import re
+        with yard.database(self.config) as conn:
+            sources={r['id']:r['content'].splitlines() for r in conn.execute('select id,content from sources')}
+            for ref in conn.execute('select * from refs'):
+                line=sources[ref['file']][ref['line']-1]
+                self.assertFalse(re.search(r'\.\s*$',line[:ref['col']-1]) and re.match(r'\s*\(',line[ref['endcol']-1:]),line)
+
+    def test_signal_search_ancestors_and_symbol_filters(self):
+        hits=self.api('signal_search',query='count')['items']
+        paths=[h['path'] for h in hits]
+        self.assertIn(['tb','u0','count'],paths);self.assertIn(['tb','lanes[1]','unit_counter','count'],paths)
+        self.assertTrue(all(h['name'].lower()=='count' for h in hits[:3]))
+        self.assertTrue(all(h['definition'] for h in hits))
+        scoped=self.api('signal_search',query='tb.u1.cou*')['items']
+        self.assertEqual([h['path'] for h in scoped],[['tb','u1','count']])
+        self.assertEqual(self.api('signal_search',query='')['items'],[])
+        self.assertTrue(any(i['path']==['tb','u0'] for i in self.api('search',query='tb.u0')))
+        unit=self.instance(['tb','lanes[1]','unit_counter'])
+        chain=self.api('ancestors',id=unit['id'])
+        self.assertEqual([c['path'][-1] for c in chain],['tb','lanes[1]','unit_counter'])
+        u0=self.instance(['tb','u0'])
+        filtered=self.api('symbols_page',instance=u0['id'],filter='cou*',limit=50,offset=0)
+        self.assertEqual([s['name'] for s in filtered['items']],['count'])
+        ports=self.api('symbols_page',instance=u0['id'],direction='ports',limit=50,offset=0)['items']
+        self.assertTrue(ports and all(s['direction'] in ('INPUT','OUTPUT','INOUT','REF') for s in ports))
+
+    def test_stored_bindings_are_attached_and_reverse_mapped(self):
+        a=self.symbol(['tb','u0'],'count');b=self.symbol(['tb','u1'],'count')
+        waves=[{'path':['TOP','tb','u0','count'],'width':8},{'path':['tb','u1','count'],'width':8}]
+        summary=self.api('bind',signals=waves,store=True,waveHash='h')
+        self.assertEqual(summary['summary']['matched'],1);self.assertEqual(summary['summary']['width_mismatch'],1)
+        self.assertEqual(self.api('symbol',id=a['id'])['binding']['state'],'matched')
+        self.assertEqual(self.api('symbol',id=b['id'])['binding']['state'],'width_mismatch')
+        page=self.api('symbols_page',instance=a['instance'],limit=50,offset=0)['items']
+        self.assertTrue(all('binding' in s for s in page))
+        self.assertEqual(self.api('wave_lookup',path=['TOP','tb','u0','count']),[a['id']])
+        self.assertEqual(self.api('wave_lookup',path=['nope']),[])
+        # A rebuilt index must not reuse bindings computed for the previous build.
+        (self.root/'counter.sv').write_text('// rebuilt\n'+(self.root/'counter.sv').read_text())
+        yard.build(self.config)
+        self.assertNotIn('binding',self.api('symbol',id=a['id']) or {})
+        self.assertEqual(self.api('wave_lookup',path=['TOP','tb','u0','count']),[])
+
     def test_persistent_json_service_handles_multiple_requests(self):
         process=subprocess.Popen(
             [sys.executable,str(ROOT/'scripts/yard.py'),'serve'],

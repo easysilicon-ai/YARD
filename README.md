@@ -59,6 +59,8 @@ python3 scripts/yard.py build examples/demo/yard.json
 python3 scripts/yard.py build examples/demo/yard.json --force
 python3 scripts/yard.py build examples/demo/yard.json --simulate
 python3 scripts/yard.py info examples/demo/yard.json
+# 任意 manifest 的容量/查询基准（报告写到第二个参数）：
+python3 scripts/benchmark-m4.py path/to/yard.json /tmp/report.json
 ```
 
 已接入本机的真实工程：
@@ -87,6 +89,24 @@ SPI/UVM 可用相同的 `build ... --simulate` 命令生成波形。依赖目录
 
 静态追踪演示：打开 `examples/trace/yard.json`，选择顶层 `result`，点击 Drivers；深度设为 12 可追到顶层 `data`。选中 `trace_top.a.dout` 后可进入 `increment` 定义。真实 SPI 的 `spi_sdo0` 可以追到发送寄存器、FIFO 和 `PWDATA`。
 
+## 波形与源码联动、搜索和快捷键
+
+- **波形双击 → 源码 Driver**：在 Surfer 波形区双击某一信号行（通常是某个跳变沿），Yard 选中对应的具体实例信号并跳到它的第一个静态 Driver（与在源码中双击信号一致），游标吸附到最近的跳变沿；`Driver ↑/↓` 查看其余候选，状态栏显示 `Driver 1/N`。静态图无法判断是哪个 Driver 造成了这一次跳变，因此只是候选；`int x = 0;` 这类声明处的初始化排在真正的赋值之后；没有静态 Driver 时才显示声明。单击波形名称仍然跳到声明。
+- **源码 → 波形选择同步**：源码或信号列表选中的信号如果已经在波形中显示，Surfer 会同步聚焦该行（相当于 nTrace/nWave 的选择同步）。
+- **游标吸附修正**：Surfer 固定版本在波形区点击时，用画布 y 坐标查找行，但行布局以第一行 y=0 为基准，因此从不吸附跳变沿。Yard 补丁扣除时间轴和滚动偏移后再查找行，单击和双击都能吸附到边沿。
+- **全设计信号搜索**：左上搜索框切换为“信号”，可按名字（`count`）、通配符（`cnt*`、`*.data?`）或层级片段（`tb.u0.cou*`）搜索整个 elaborated 设计；完全同名的结果先列出，结果分页。
+- **实例信号过滤**：INSTANCE SIGNALS 支持服务端过滤（`* ?`）、“端口”过滤，以及“→波形”批量加入列表中已匹配的信号；TRACE 面板“全部加入波形”可把 fan-in/fan-out 中已匹配的信号一次加入（单次最多 500 个）。
+- **悬停信息**：源码中悬停可追踪的标识符，显示方向、类型、位宽、完整层级路径、声明行和波形匹配状态。之前只引入了裸 `editor.api`，悬停、查找（`Cmd/Ctrl+F`）、右键菜单、折叠和括号匹配都没有加载；现在这些 Monaco 组件已显式引入。
+- **快捷键**（源码区）：`Alt+D` Driver、`Alt+L` Loads、`Alt+W` 加入波形、`Alt+U` 上层连接、`Alt+←/→` 导航历史。
+
+## 大工程性能
+
+- 同一模块的多个实例共享 AST 分析模板：符号/引用遍历、静态追踪语句与端口表达式每个模块（或例化点）只分析一次，实例只重映射符号 id；表达式树等常量语句内容只存一份（`stmt_templates`）。
+- 建库写临时库时关闭 journal/sync、批量插入，查询索引在写入后建立；查询使用实际列和索引，不再对 JSON payload 做全表 `json_extract` 扫描。
+- 开发服务器与桌面一样使用长驻 `serve` adapter，并缓存 SQLite 连接（按 inode/mtime 识别重建）；源码变更先比较 size/mtime，大波形 hash 按 size/mtime 缓存。
+- 波形绑定结果写入 `.yard/bindings.sqlite`，UI 只获取可见信号的绑定，避免把每个设计符号的绑定 JSON 发送到浏览器。
+- 4096 叶子压力样例（8193 实例、45062 信号）：首次索引 7.9 s → 2.9 s；查询 P95 由约 41–46 ms 降到 0.2–13 ms。8 倍规模（65537 实例、360454 信号、720899 条边）：首次索引 156 s → 25 s，峰值内存 1.06 GiB → 0.88 GiB，缓存打开 122 ms，层级/信号分页 < 3 ms，全设计信号搜索 5–100 ms，静态追踪约 52 ms。
+
 ## 验证
 
 ```sh
@@ -99,6 +119,8 @@ npm run benchmark:m4
 # macOS 独立包构建后：
 python3 scripts/smoke-native.py
 ```
+
+如果 shell 配置了 `http_proxy`，请让本机地址绕过代理：`NO_PROXY=127.0.0.1,localhost npm run test:e2e`，否则 Playwright 访问 dev server 会经过代理并超时。
 
 端到端测试加载真正的 Surfer WASM 和本地 Verilator 生成的 FST，并点击真实波形画布；不以假波形组件代替。测试会重置演示配置的会话文件。
 

@@ -1,22 +1,31 @@
-test_cache_reuse_snapshot_and_invalidation (test_adapter.AdapterTests.test_cache_reuse_snapshot_and_invalidation) ... ok
-test_environment_change_invalidates_filelist_cache (test_adapter.AdapterTests.test_environment_change_invalidates_filelist_cache) ... ok
-test_escaped_identifier_and_ambiguous_wave (test_adapter.AdapterTests.test_escaped_identifier_and_ambiguous_wave) ... ok
-test_exact_source_resolution_and_references (test_adapter.AdapterTests.test_exact_source_resolution_and_references) ... ok
-test_failed_rebuild_preserves_index (test_adapter.AdapterTests.test_failed_rebuild_preserves_index) ... ok
-test_instance_and_generate_identity (test_adapter.AdapterTests.test_instance_and_generate_identity) ... ok
-test_instance_array_and_packed_width (test_adapter.AdapterTests.test_instance_array_and_packed_width) ... ok
-test_mapping_uses_full_paths_and_checks_width (test_adapter.AdapterTests.test_mapping_uses_full_paths_and_checks_width) ... ok
-test_nested_filelist_and_include_are_dependencies (test_adapter.AdapterTests.test_nested_filelist_and_include_are_dependencies) ... ok
-test_wave_provenance_and_exact_session_time (test_adapter.AdapterTests.test_wave_provenance_and_exact_session_time) ... ok
-test_serial_output_reaches_apb_data_and_loads_return_to_output (test_trace.RealSPITraceTests.test_serial_output_reaches_apb_data_and_loads_return_to_output) ... ok
-test_call_definition_keeps_instance_context (test_trace.TraceTests.test_call_definition_keeps_instance_context) ... ok
-test_control_branches_clock_and_constant_drivers (test_trace.TraceTests.test_control_branches_clock_and_constant_drivers) ... ok
-test_cross_port_driver_and_load_closure (test_trace.TraceTests.test_cross_port_driver_and_load_closure) ... ok
-test_cycle_and_budget_stop_without_hiding_multi_drivers (test_trace.TraceTests.test_cycle_and_budget_stop_without_hiding_multi_drivers) ... ok
-test_dynamic_write_index_preserves_address_dependency (test_trace.TraceTests.test_dynamic_write_index_preserves_address_dependency) ... ok
-test_hierarchical_reference_does_not_guess_same_definition_instance (test_trace.TraceTests.test_hierarchical_reference_does_not_guess_same_definition_instance) ... ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+test_approximate_ast_column_is_anchored_to_identifier (test_trace.SourceLocationTests.test_approximate_ast_column_is_anchored_to_identifier) ... ok
+test_identifier_boundaries_and_utf16_columns (test_trace.SourceLocationTests.test_identifier_boundaries_and_utf16_columns) ... ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
 
 ----------------------------------------------------------------------
-Ran 17 tests in 5.762s
+Ran 26 tests in 5.806s
 
 OK

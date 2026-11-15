@@ -41,6 +41,9 @@ try {
     { timeout: 60000 },
   );
   const cachedOpenMs = performance.now() - openStart;
+  // Opening continues (root selection, source) after project metadata lands;
+  // measure the expansion itself, not overlap with that work.
+  await page.waitForFunction(() => window.yard?.pending === 0);
   const expandStart = performance.now();
   await page.locator(".expand").first().click();
   await page.waitForFunction(

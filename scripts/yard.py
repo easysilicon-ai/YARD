@@ -23,9 +23,9 @@ import shutil
 import atexit
 import signal
 
-SCHEMA = 2
-ADAPTER_VERSION = '0.2.2'
-from trace_index import build_trace, trace_query
+SCHEMA = 3
+ADAPTER_VERSION = '0.3.1'
+from trace_index import build_trace, trace_query, StatementLoader
 
 TRANSIENT_FILES = set()
 def cleanup_transients():
@@ -40,8 +40,9 @@ def progress(stage, percent, message, **details):
     print('YARD_PROGRESS:' + encode(payload), file=sys.stderr, flush=True)
 APP = Path(__file__).resolve().parents[1]
 
+_ENCODER = json.JSONEncoder(ensure_ascii=False, separators=(',', ':'))
 def encode(obj):
-    return json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+    return _ENCODER.encode(obj)
 
 def digest(data):
     return hashlib.sha256(data if isinstance(data, bytes) else encode(data).encode()).hexdigest()
@@ -82,8 +83,15 @@ def normalize_token_location(position, token, source_lines):
     for pattern in patterns:
         for match in re.finditer(pattern, line):
             matches[(match.start(), match.end())] = match
-    if not matches:
+    # `.clk(clk)`: Verilator anchors the connection at the pin, so the child's
+    # port name is the nearest `clk` token. It names the child's port, not the
+    # signal being referenced here; keep only tokens that are actual operands.
+    # An implicit connection (`.clk,`) has no operand and keeps its token.
+    operands = {key: m for key, m in matches.items()
+                if not re.match(r'\s*\(', line[m.end():]) or not re.search(r'\.\s*$', line[:m.start()])}
+    if not operands:
         return None
+    matches = operands
     match = min(matches.values(), key=lambda item: (abs(item.start() - start), item.start()))
 
     # Monaco columns count UTF-16 code units. HDL identifiers are ASCII, but
@@ -126,16 +134,40 @@ def manifest(path):
     config['cache'] = str(cache.resolve())
     return config
 
+_CONNECTIONS = {}
+
+def _open(path):
+    """Reuse SQLite connections inside the long-lived serve process.
+
+    A rebuild atomically replaces design.sqlite, so the cached handle is keyed
+    by inode and mtime and reopened as soon as the file identity changes."""
+    stat = path.stat()
+    identity = (stat.st_ino, stat.st_mtime_ns)
+    cached = _CONNECTIONS.get(str(path))
+    if cached and cached[1] == identity:
+        return cached[0]
+    if cached:
+        try: cached[0].close()
+        except sqlite3.Error: pass
+    conn = sqlite3.connect(path, timeout=30)
+    conn.row_factory = sqlite3.Row
+    conn.execute('pragma query_only=1') if path.name == 'design.sqlite' else None
+    conn.execute('pragma cache_size=-65536')
+    _CONNECTIONS[str(path)] = (conn, identity)
+    return conn
+
+def close_connections():
+    for conn, _ in _CONNECTIONS.values():
+        try: conn.close()
+        except sqlite3.Error: pass
+    _CONNECTIONS.clear()
+
 @contextmanager
 def database(config):
     p = Path(config['cache']) / 'design.sqlite'
     if not p.exists(): raise ValueError('Project has no index. Build the index first.')
-    conn = sqlite3.connect(p, timeout=30)
-    conn.row_factory = sqlite3.Row
-    try:
-        with conn: yield conn
-    finally:
-        conn.close()
+    conn = _open(p)
+    with conn: yield conn
 
 def get_meta(conn, key):
     row = conn.execute('select value from meta where key=?', (key,)).fetchone()
@@ -144,12 +176,19 @@ def get_meta(conn, key):
 def put_meta(conn, key, value):
     conn.execute('insert or replace into meta values (?,?)', (key, encode(value)))
 
+def file_changed(path, digest_value, size=None, mtime=None):
+    """Size+mtime fast path; content hash only when the stat identity moved."""
+    path = Path(path)
+    try: stat = path.stat()
+    except OSError: return 'missing'
+    if size is not None and stat.st_size == size and stat.st_mtime_ns == mtime: return None
+    return None if filehash(path) == digest_value else 'changed'
+
 def source_changes(conn):
     changes = []
-    for row in conn.execute('select id,path,hash from sources'):
-        path = Path(row['path'])
-        if not path.is_file() or filehash(path) != row['hash']:
-            changes.append({'id': row['id'], 'path': row['path'], 'state': 'changed' if path.is_file() else 'missing'})
+    for row in conn.execute('select id,path,hash,size,mtime from sources'):
+        state = file_changed(row['path'], row['hash'], row['size'], row['mtime'])
+        if state: changes.append({'id': row['id'], 'path': row['path'], 'state': state})
     return changes
 
 def environment_fingerprint(config):
@@ -229,23 +268,29 @@ def build_locked(config, force=False, simulate=False):
         TRANSIENT_FILES.add(tempdb)
         with closing(sqlite3.connect(tempdb)) as conn, conn:
             progress('index', 52, '建立实例、符号与源码索引')
+            # A crash discards design.new.sqlite, so durability pragmas only cost time here.
             conn.executescript('''
+                pragma journal_mode=off; pragma synchronous=off; pragma temp_store=memory; pragma cache_size=-262144;
                 create table meta(key text primary key,value text not null);
-                create table sources(id text primary key,path text unique,hash text,content text);
-                create table instances(id text primary key,parent text,path text unique,payload text);
-                create index instance_parent on instances(parent);
-                create table symbols(id text primary key,instance text,name text,payload text);
-                create index symbol_instance on symbols(instance);
+                create table sources(id text primary key,path text unique,hash text,content text,size integer,mtime integer);
+                create table instances(id text primary key,parent text,path text unique,payload text,kind text,file text,definition text,name text);
+                create index instance_parent on instances(parent,path);
+                create index instance_file on instances(file,kind);
+                create table symbols(id text primary key,instance text,name text,payload text,path text,trace_path text,width integer);
+                create index symbol_instance on symbols(instance,name);
+                create index symbol_name on symbols(name collate nocase);
                 create table refs(symbol text,file text,line integer,col integer,endline integer,endcol integer,access text);
-                create index reference_symbol on refs(symbol);
-                create index reference_location on refs(file,line);
             ''')
             files = {}
             dependencies = [Path(config['manifest'])]
             if config.get('simulation', {}).get('harness'): dependencies.append((Path(config['root']) / config['simulation']['harness']).resolve())
             dependencies += [(Path(config['root']) / os.path.expandvars(f)).resolve() for f in config.get('filelists', [])]
             # Early-exit dumps do not emit .meta.json; no-json-ids retains full paths.
-            rawfiles = {n.get('loc', '').rsplit(',', 1)[0] for n in walk(tree)}
+            nodes = {}
+            rawfiles = set()
+            for n in walk(tree):
+                rawfiles.add(n.get('loc', '').rsplit(',', 1)[0])
+                if n.get('addr'): nodes[n['addr']] = n
             rawfiles.update(re.findall(r'^`line \d+ "([^"]+)"', (cache / 'preprocessed.sv').read_text(errors='replace'), re.M))
             for raw in rawfiles:
                 if not raw or raw.startswith('<'): continue
@@ -267,17 +312,19 @@ def build_locked(config, force=False, simulate=False):
             for path in sorted(set(dependencies)):
                 source_id = digest(str(path))[:20]
                 content = path.read_text(errors='replace')
-                conn.execute('insert or ignore into sources values (?,?,?,?)', (source_id, str(path), filehash(path), content))
+                stat = path.stat()
+                conn.execute('insert or ignore into sources values (?,?,?,?,?,?)', (source_id, str(path), filehash(path), content, stat.st_size, stat.st_mtime_ns))
                 source_lines[source_id] = content.splitlines()
-            nodes = {n['addr']: n for n in walk(tree) if n.get('addr')}
             modules = [n for n in nodes.values() if n['type'] in ('MODULE', 'IFACE')]
             tops = [n for n in modules if n.get('name') == config['top']]
             if len(tops) != 1: raise ValueError(f"Expected one elaborated top {config['top']}; got {len(tops)}")
             diagnostics = []
+            file_ids = {raw: digest(path)[:20] for raw, path in files.items()}
+            location_pattern = re.compile(r'(.+),(\d+):(\d+),(\d+):(\d+)')
             def loc(n):
-                match = re.fullmatch(r'(.+),(\d+):(\d+),(\d+):(\d+)', n.get('loc', ''))
-                if not match or match[1] not in files: return None
-                return {'file': digest(files[match[1]])[:20], 'line': int(match[2]), 'column': int(match[3]), 'endLine': int(match[4]), 'endColumn': int(match[5])}
+                match = location_pattern.fullmatch(n.get('loc', ''))
+                if not match or match[1] not in file_ids: return None
+                return {'file': file_ids[match[1]], 'line': int(match[2]), 'column': int(match[3]), 'endLine': int(match[4]), 'endColumn': int(match[5])}
             def name(n):
                 text = n.get('verilogName') or n.get('name', '')
                 if text.startswith('\\'): return text[1:].rstrip()
@@ -313,73 +360,124 @@ def build_locked(config, force=False, simulate=False):
                     return subwidth
                 return None
             contexts = {}
+            module_templates = {}
+            symbol_info = {}
+            pending_rows = {'instances': [], 'symbols': [], 'refs': []}
+            def flush_rows(force=False):
+                if force or sum(map(len, pending_rows.values())) > 20000:
+                    conn.executemany('insert or ignore into instances values (?,?,?,?,?,?,?,?)', pending_rows['instances'])
+                    conn.executemany('insert or ignore into symbols values (?,?,?,?,?,?,?)', pending_rows['symbols'])
+                    conn.executemany('insert into refs values (?,?,?,?,?,?,?)', pending_rows['refs'])
+                    for rows in pending_rows.values(): rows.clear()
+            def module_template(mod):
+                """Walk a module AST once; every instance of it replays the result."""
+                cached = module_templates.get(mod['addr'])
+                if cached is not None: return cached
+                scopes, variables, cells, varrefs = [], [], [], []
+                flags = {'xref': False}
+                def scope(n, rel, owner_rel):
+                    kind = n.get('type')
+                    if kind in ('GENBLOCK','BEGIN') and n.get('name') and not n.get('implied'):
+                        rel = (*rel, name(n))
+                        scopes.append((rel, owner_rel, 'GENERATE' if kind == 'GENBLOCK' else 'BLOCK', loc(n)))
+                        owner_rel = rel
+                    if kind == 'CELL':
+                        target = nodes.get(n.get('modp'))
+                        names = [name(n)]
+                        if target is not None and n.get('rangep'):
+                            left, right = bounds(n['rangep'][0])
+                            if abs(left-right) > 100000: raise ValueError('Instance array exceeds 100000 entries')
+                            step = 1 if right >= left else -1
+                            names = [f'{name(n)}[{index}]' for index in range(left, right+step, step)]
+                        cells.append((n, rel, owner_rel, target, names))
+                        # References in port connection expressions still belong to this module.
+                    if kind == 'VAR':
+                        sname = name(n)
+                        if sname and not sname.startswith('__V'):
+                            variables.append({'addr': n['addr'], 'rel': rel, 'owner': owner_rel, 'name': sname,
+                                              'location': token_loc(n, sname), 'fallback': loc(n), 'width': width(n),
+                                              'direction': n.get('direction', 'NONE'), 'kind': n.get('varType'),
+                                              'dtype': n.get('dtypeName', '')})
+                    if kind == 'VARREF': varrefs.append(n)
+                    if kind == 'VARXREF': flags['xref'] = True
+                    if kind in ('CLASS','FUNC','TASK'): return  # runtime lexical objects are not static HDL instances
+                    for child in children(n):
+                        if isinstance(child, list):
+                            for sub in child:
+                                if isinstance(sub, dict): scope(sub, rel, owner_rel)
+                        elif isinstance(child, dict): scope(child, rel, owner_rel)
+                for stmt in mod.get('stmtsp', []): scope(stmt, (), ())
+                index = {}
+                for i, v in enumerate(variables): index[v['addr']] = i
+                references = []
+                for ref in varrefs:
+                    i = index.get(ref.get('varp'))
+                    if i is None: continue
+                    position = token_loc(ref, variables[i]['name'])
+                    if position:
+                        references.append((i, position['file'], position['line'], position['column'], position['endLine'], position['endColumn'], ref.get('access', 'UNKNOWN')))
+                parameters = {name(n): (n.get('valuep') or [{}])[0].get('name', '') for n in mod.get('stmtsp', []) if n.get('type') == 'VAR' and n.get('varType') in ('GPARAM','LPARAM')}
+                cached = module_templates[mod['addr']] = {
+                    'scopes': scopes, 'variables': variables, 'cells': cells, 'refs': references, 'xref': flags['xref'],
+                    'parameters': parameters, 'location': loc(mod), 'names': {v['addr']: v['name'] for v in variables}}
+                return cached
             instances_count = 0
             def instance(mod, path, parent, at, ancestors=()):
                 nonlocal instances_count
                 if mod['addr'] in ancestors: raise ValueError('Recursive elaborated hierarchy cannot be indexed')
                 if len(path) > 128: raise ValueError('Hierarchy exceeds 128 levels')
+                if instances_count % 2000 == 0: progress('index', 52 + min(17, instances_count // 2000), f'建立实例、符号与源码索引 {instances_count}')
+                template = module_template(mod)
                 iid = digest(path)[:24]
-                parameters = {name(n): (n.get('valuep') or [{}])[0].get('name', '') for n in mod.get('stmtsp', []) if n.get('type') == 'VAR' and n.get('varType') in ('GPARAM','LPARAM')}
-                payload = {'id': iid, 'parent': parent, 'path': path, 'name': path[-1], 'kind': mod['type'], 'definition': name(mod), 'specialization': mod['name'], 'location': loc(mod), 'instantiation': loc(at), 'parameters': parameters}
-                conn.execute('insert into instances values (?,?,?,?)', (iid, parent, encode(path), encode(payload)))
+                location = template['location']
+                payload = {'id': iid, 'parent': parent, 'path': path, 'name': path[-1], 'kind': mod['type'], 'definition': name(mod), 'specialization': mod['name'], 'location': location, 'instantiation': loc(at), 'parameters': template['parameters']}
+                pending_rows['instances'].append((iid, parent, encode(path), encode(payload), mod['type'], location['file'] if location else None, name(mod), path[-1]))
                 instances_count += 1
+                owners = {(): iid}
+                for rel, owner_rel, kind, position in template['scopes']:
+                    current_path = [*path, *rel]
+                    gid = digest(current_path)[:24]
+                    owners[rel] = gid
+                    data = {'id': gid, 'parent': owners[owner_rel], 'path': current_path, 'name': current_path[-1], 'kind': kind, 'definition': '', 'location': position, 'instantiation': position, 'parameters': {}}
+                    pending_rows['instances'].append((gid, owners[owner_rel], encode(current_path), encode(data), kind, None, '', current_path[-1]))
                 vars_by_addr = {}
-                symbol_names = {}
-                pending = []
+                sids = []
+                for v in template['variables']:
+                    current_path = [*path, *v['rel']]
+                    owner = owners[v['owner']]
+                    full = [*current_path, v['name']]
+                    sid = digest([current_path, v['name'], v['location'] or v['fallback']])[:24]
+                    trace_path = [part for segment in full for part in segment.split('.')]
+                    data = {'id': sid, 'instance': owner, 'path': full, 'name': v['name'], 'location': v['location'], 'width': v['width'], 'direction': v['direction'], 'kind': v['kind'], 'dtype': v['dtype'], 'tracePath': trace_path}
+                    if sid not in symbol_info:
+                        symbol_info[sid] = (owner,)
+                        pending_rows['symbols'].append((sid, owner, v['name'], encode(data), encode(full), encode(trace_path), v['width']))
+                    vars_by_addr[v['addr']] = sid
+                    sids.append(sid)
+                for i, *position in template['refs']:
+                    pending_rows['refs'].append((sids[i], *position))
+                if template['xref'] and 'Hierarchical VARXREF scope resolution is not available' not in diagnostics:
+                    diagnostics.append('Hierarchical VARXREF scope resolution is not available')
+                contexts[iid] = {'id': iid, 'module': mod, 'vars': vars_by_addr, 'names': template['names'], 'cells': []}
                 nested = []
-                def scope(n, current_path, owner):
-                    kind = n.get('type')
-                    if kind in ('GENBLOCK','BEGIN') and n.get('name') and not n.get('implied'):
-                        current_path = [*current_path, name(n)]
-                        gid = digest(current_path)[:24]
-                        data = {'id': gid, 'parent': owner, 'path': current_path, 'name': current_path[-1], 'kind': 'GENERATE' if kind == 'GENBLOCK' else 'BLOCK', 'definition': '', 'location': loc(n), 'instantiation': loc(n), 'parameters': {}}
-                        conn.execute('insert or ignore into instances values (?,?,?,?)', (gid, owner, encode(current_path), encode(data)))
-                        owner = gid
-                    if kind == 'CELL':
-                        target = nodes.get(n.get('modp'))
-                        if target is None: diagnostics.append(f"Unresolved cell {current_path}.{name(n)}")
-                        else:
-                            names = [name(n)]
-                            if n.get('rangep'):
-                                left, right = bounds(n['rangep'][0])
-                                if abs(left-right) > 100000: raise ValueError('Instance array exceeds 100000 entries')
-                                step = 1 if right >= left else -1
-                                names = [f'{name(n)}[{index}]' for index in range(left, right+step, step)]
-                            for cell_name in names: nested.append((target, [*current_path, cell_name], owner, n, (*ancestors, mod['addr'])))
-                        # References in port connection expressions still belong to this module.
-                    if kind == 'VAR':
-                        sname = name(n)
-                        if sname and not sname.startswith('__V'):
-                            position = token_loc(n, sname)
-                            sid = digest([current_path, sname, position or loc(n)])[:24]
-                            data = {'id': sid, 'instance': owner, 'path': [*current_path, sname], 'name': sname, 'location': position, 'width': width(n), 'direction': n.get('direction', 'NONE'), 'kind': n.get('varType'), 'dtype': n.get('dtypeName', ''), 'tracePath': [part for segment in [*current_path, sname] for part in segment.split('.')]}
-                            conn.execute('insert or ignore into symbols values (?,?,?,?)', (sid, owner, sname, encode(data)))
-                            vars_by_addr[n['addr']] = sid
-                            symbol_names[sid] = sname
-                    if kind == 'VARREF':
-                        pending.append(n)
-                    if kind == 'VARXREF' and 'Hierarchical VARXREF scope resolution is not available' not in diagnostics:
-                        diagnostics.append('Hierarchical VARXREF scope resolution is not available')
-                    if kind in ('CLASS','FUNC','TASK'): return  # runtime lexical objects are not static HDL instances
-                    for child in children(n):
-                        if isinstance(child, list):
-                            for sub in child:
-                                if isinstance(sub, dict): scope(sub, current_path, owner)
-                        elif isinstance(child, dict): scope(child, current_path, owner)
-                for stmt in mod.get('stmtsp', []): scope(stmt, path, iid)
-                for ref in pending:
-                    sid = vars_by_addr.get(ref.get('varp'))
-                    position = token_loc(ref, symbol_names.get(sid)) if sid else None
-                    if sid and position:
-                        conn.execute('insert into refs values (?,?,?,?,?,?,?)', (sid, position['file'], position['line'], position['column'], position['endLine'], position['endColumn'], ref.get('access', 'UNKNOWN')))
-                contexts[iid] = {'id': iid, 'module': mod, 'vars': vars_by_addr, 'cells': []}
+                for cell, rel, owner_rel, target, names in template['cells']:
+                    current_path = [*path, *rel]
+                    if target is None:
+                        diagnostics.append(f"Unresolved cell {current_path}.{name(cell)}")
+                        continue
+                    for cell_name in names: nested.append((target, [*current_path, cell_name], owners[owner_rel], cell, (*ancestors, mod['addr'])))
+                flush_rows()
                 for args in nested:
                     child_id = instance(*args)
                     contexts[iid]['cells'].append((args[3], child_id))
                 return iid
             root_id = instance(tops[0], [config['top']], None, tops[0])
+            flush_rows(True)
+            del module_templates
             progress('trace', 70, '建立静态 driver/load 图')
-            trace_counts = build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode)
+            trace_counts = build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, symbol_info, progress)
+            progress('finalize', 96, '建立查询索引')
+            conn.executescript('create index reference_symbol on refs(symbol); create index reference_location on refs(file,line);')
             snapshots = list(conn.execute('select path,hash from sources order by path'))
             build_id = digest([version, filehash(tool), filehash(binary) if binary.exists() else None, compile_args(config), environment_fingerprint(config), config['root'], snapshots])
             info = {'schema': SCHEMA, 'buildId': build_id, 'name': config.get('name', config['top']), 'manifest': config['manifest'], 'root': root_id, 'tool': version, 'command': args, 'seconds': seconds, 'diagnostics': diagnostics, 'snapshotCount': len(snapshots)}
@@ -472,42 +570,209 @@ def project_info(config, cache_hit=False):
 def rows(conn, table, clause='', args=()):
     return [json.loads(r[0]) for r in conn.execute(f'select payload from {table} {clause}', args)]
 
+def page(conn, table, clause, args, limit, offset, order):
+    limit = max(1, min(int(limit), 1000))
+    offset = max(0, int(offset))
+    total = conn.execute(f'select count(*) from {table} where {clause}', args).fetchone()[0]
+    items = rows(conn, table, f'where {clause} order by {order} limit ? offset ?', (*args, limit, offset))
+    return {'items': items, 'total': total, 'nextOffset': offset + len(items) if offset + len(items) < total else None}
+
+def like_pattern(text, contains=True):
+    """User wildcards (* ?) become LIKE wildcards; everything else is literal."""
+    escaped = text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_').replace('*', '%').replace('?', '_')
+    wildcard = '*' in text or '?' in text
+    return escaped if wildcard and not contains else (escaped if wildcard else f'%{escaped}%')
+
+def path_pattern(query):
+    """Match a dotted hierarchical query (tb.u0.cou*) against an encoded JSON path."""
+    parts = [like_pattern(part, contains=False) for part in query.split('.')]
+    return '%' + '","'.join(parts) + '%'
+
+def wave_hash(config, wave):
+    """Hash large waveforms once per (size, mtime); FST files can be many GiB."""
+    stat = wave.stat()
+    store = Path(config['cache']) / 'wave-hashes.json'
+    try: known = json.loads(store.read_text())
+    except (OSError, ValueError): known = {}
+    entry = known.get(str(wave))
+    if entry and entry.get('size') == stat.st_size and entry.get('mtime') == stat.st_mtime_ns:
+        return entry['hash']
+    value = filehash(wave)
+    known[str(wave)] = {'size': stat.st_size, 'mtime': stat.st_mtime_ns, 'hash': value}
+    try:
+        Path(config['cache']).mkdir(parents=True, exist_ok=True)
+        tmp = store.with_suffix('.tmp'); tmp.write_text(encode(known)); os.replace(tmp, store)
+    except OSError: pass
+    return value
+
 def wave_info(config, path):
     wave = Path(path).expanduser().resolve()
     if not wave.is_file(): raise ValueError(f'Waveform does not exist: {wave}')
     sidecar = wave.with_suffix(wave.suffix + '.yard.json')
     stamp = json.loads(sidecar.read_text()) if sidecar.exists() else None
-    fingerprint = filehash(wave)
+    fingerprint = wave_hash(config, wave)
     with database(config) as conn:
         build_id = get_meta(conn, 'build')['buildId']
         status = 'unverified'
         if stamp: status = 'verified' if stamp.get('buildId') == build_id and stamp.get('waveHash') == fingerprint else 'mismatch'
     return {'path': str(wave), 'hash': fingerprint, 'runId': stamp.get('runId', fingerprint) if stamp else fingerprint, 'provenance': status, 'bytes': wave.stat().st_size}
 
-def bind(config, signals):
+def _match_bindings(config, signals):
+    """Yield (symbol, state, method, [(signal, signal_json, original_path_key)]).
+
+    Each waveform variable is JSON-encoded once; SoC dumps hold millions."""
     by_path = {}
+    top_prefix = ['TOP', config['top']]
     for signal in signals:
         path = signal['path']
+        original = encode(path)
         # TOP is Verilator's trace wrapper, only stripped in front of the actual top.
-        if path[:2] == ['TOP', config['top']]: path = path[1:]
-        by_path.setdefault(encode(path), []).append(signal)
-    bindings = {}
-    reverse = {}
+        key = '[' + original[7:] if path[:2] == top_prefix else original  # drop '["TOP",' 
+        by_path.setdefault(key, []).append((signal, None, original))
     with database(config) as conn:
-        for symbol in rows(conn, 'symbols'):
-            candidates = by_path.get(encode(symbol['path']), [])
-            method = 'exact'
-            if not candidates and symbol.get('tracePath') != symbol['path']:
-                candidates = by_path.get(encode(symbol.get('tracePath', symbol['path'])), [])
-                method = 'verilator-pretty-name'
-            compatible = [w for w in candidates if symbol['width'] is None or w.get('width') == symbol['width']]
-            state = 'matched' if len(compatible) == 1 else ('ambiguous' if compatible else ('width_mismatch' if candidates else 'unmapped'))
-            bindings[symbol['id']] = {'state': state, 'method': method, 'waves': compatible if compatible else candidates}
-            if state == 'matched': reverse.setdefault(encode(compatible[0]['path']), []).append(symbol['id'])
+        build_id = get_meta(conn, 'build')['buildId']
+        def generate():
+            for sid, path, trace_path, width in conn.execute('select id,path,trace_path,width from symbols'):
+                candidates = by_path.get(path)
+                method = 'exact'
+                if not candidates and trace_path != path:
+                    candidates = by_path.get(trace_path)
+                    method = 'verilator-pretty-name'
+                if not candidates:
+                    yield sid, 'unmapped', method, []
+                    continue
+                compatible = [c for c in candidates if width is None or c[0].get('width') == width]
+                state = 'matched' if len(compatible) == 1 else ('ambiguous' if compatible else 'width_mismatch')
+                yield sid, state, method, compatible or candidates
+        yield build_id
+        yield from generate()
+
+def compute_bindings(config, signals):
+    """Map elaborated symbols to dumped waveform variables (exact path, then prettyName)."""
+    matches = _match_bindings(config, signals)
+    build_id = next(matches)
+    bindings, reverse = {}, {}
+    for sid, state, method, waves in matches:
+        bindings[sid] = {'state': state, 'method': method, 'waves': [w[0] for w in waves]}
+        if state == 'matched': reverse.setdefault(waves[0][2], []).append(sid)
     for ids in reverse.values():
         if len(ids) > 1:
             for sid in ids: bindings[sid]['state'] = 'ambiguous'
-    return {'bindings': bindings, 'reverse': reverse}
+    return {'bindings': bindings, 'reverse': reverse, 'buildId': build_id}
+
+def bind(config, signals):
+    result = compute_bindings(config, signals)
+    return {'bindings': result['bindings'], 'reverse': result['reverse']}
+
+def bind_store(config, signals, wave_hash_value=None):
+    """Persist bindings next to the index; the UI fetches them per visible symbol.
+
+    Returning every symbol's binding to the browser is O(design) JSON, which does
+    not scale to SoC-sized hierarchies."""
+    matches = _match_bindings(config, signals)
+    build_id = next(matches)
+    stored, reverse, summary, total = [], {}, {}, 0
+    for sid, state, method, waves in matches:
+        total += 1
+        if state == 'unmapped':
+            summary['unmapped'] = summary.get('unmapped', 0) + 1
+            continue
+        encoded = []
+        for item in waves:
+            if item[1] is None:
+                item = (item[0], encode(item[0]), item[2])
+            encoded.append(item[1])
+        stored.append([sid, state, method, '[' + ','.join(encoded) + ']'])
+        if state == 'matched': reverse.setdefault(waves[0][2], []).append(len(stored) - 1)
+    for indices in reverse.values():
+        if len(indices) > 1:
+            for index in indices: stored[index][1] = 'ambiguous'
+    for row in stored: summary[row[1]] = summary.get(row[1], 0) + 1
+    path = Path(config['cache']) / 'bindings.sqlite'
+    tmp = path.with_suffix('.new.sqlite')
+    tmp.unlink(missing_ok=True)
+    with closing(sqlite3.connect(tmp)) as conn, conn:
+        conn.executescript('''pragma journal_mode=off; pragma synchronous=off;
+            create table meta(key text primary key, value text);
+            create table binding(symbol text primary key, state text, method text, waves text);
+            create table reverse(wave text primary key, symbols text);''')
+        conn.executemany('insert into binding values (?,?,?,?)', stored)
+        conn.executemany('insert into reverse values (?,?)', ((wave, encode([stored[i][0] for i in indices]))
+                         for wave, indices in reverse.items()))
+        conn.executemany('insert into meta values (?,?)', [('buildId', build_id), ('waveHash', wave_hash_value or ''),
+                                                           ('summary', encode(summary)), ('signals', str(len(signals)))])
+    os.replace(tmp, path)
+    return {'summary': summary, 'symbols': total, 'signals': len(signals), 'buildId': build_id}
+
+def bindings_db(config, conn):
+    path = Path(config['cache']) / 'bindings.sqlite'
+    if not path.exists(): return None
+    store = _open(path)
+    meta = dict(store.execute('select key,value from meta').fetchall())
+    if meta.get('buildId') != get_meta(conn, 'build')['buildId']: return None
+    return store
+
+def attach_bindings(config, conn, symbols):
+    """Add `binding` to symbol payloads when a waveform is bound to this build."""
+    if not symbols: return symbols
+    store = bindings_db(config, conn)
+    if store is None: return symbols
+    ids = [s['id'] for s in symbols]
+    found = {}
+    for start in range(0, len(ids), 500):
+        chunk = ids[start:start+500]
+        for row in store.execute(f'select symbol,state,method,waves from binding where symbol in ({",".join("?"*len(chunk))})', chunk):
+            found[row[0]] = {'state': row[1], 'method': row[2], 'waves': json.loads(row[3])}
+    for s in symbols: s['binding'] = found.get(s['id'], {'state': 'unmapped', 'method': 'exact', 'waves': []})
+    return symbols
+
+def signal_search(conn, query, limit=200, offset=0, with_bindings=lambda items: items):
+    """Exact names first (name index), then wildcard/substring matches in name order.
+
+    Rows were inserted in hierarchy (DFS) order, so rowid order inside one name
+    lists shallow/first instances first without sorting the whole match set.
+
+    Both phases are index-ordered, so SQLite stops after one page instead of
+    sorting every match; a dotted scope first narrows to matching instances."""
+    query = query.strip()
+    if not query: return {'items': [], 'total': 0, 'nextOffset': None}
+    limit = max(1, min(int(limit), 1000)); offset = max(0, int(offset))
+    scope, _, leaf = query.rpartition('.')
+    leaf = leaf or '*'
+    wildcard = '*' in leaf or '?' in leaf
+    scope_clause, scope_args = '', ()
+    if scope:
+        owners = [r[0] for r in conn.execute("select id from instances where path like ? escape '\\' limit 20001", (path_pattern(scope),))]
+        if not owners: return {'items': [], 'total': 0, 'nextOffset': None}
+        if len(owners) <= 20000:
+            scope_clause, scope_args = ' and instance in (select value from json_each(?))', (encode(owners),)
+        else:
+            scope_clause, scope_args = " and path like ? escape '\\'", (path_pattern(scope),)
+    cap = 100000
+    exact_clause = 'name = ? collate nocase' + scope_clause
+    exact_args = (leaf, *scope_args)
+    exact_total = 0 if wildcard else conn.execute(f'select count(*) from (select 1 from symbols where {exact_clause} limit {cap})', exact_args).fetchone()[0]
+    pattern = like_pattern(leaf, contains=not wildcard and not scope)
+    if not wildcard and scope: pattern = like_pattern(leaf)
+    other_clause = "name like ? escape '\\'" + ('' if wildcard else ' and name <> ? collate nocase') + scope_clause
+    other_args = (pattern, *(() if wildcard else (leaf,)), *scope_args)
+    other_total = conn.execute(f'select count(*) from (select 1 from symbols where {other_clause} limit {cap})', other_args).fetchone()[0]
+    items = []
+    if offset < exact_total:
+        items += rows(conn, 'symbols', f'where {exact_clause} order by name collate nocase, rowid limit ? offset ?', (*exact_args, limit, offset))
+    if len(items) < limit:
+        second = max(0, offset - exact_total)
+        items += rows(conn, 'symbols', f'where {other_clause} order by name collate nocase, rowid limit ? offset ?', (*other_args, limit - len(items), second))
+    with_bindings(items)
+    definitions = {}
+    for item in items:
+        if item['instance'] not in definitions:
+            owner = conn.execute('select definition,payload from instances where id=?', (item['instance'],)).fetchone()
+            definitions[item['instance']] = (owner[0] or json.loads(owner[1]).get('definition', '')) if owner else ''
+        item['definition'] = definitions[item['instance']]
+    total = exact_total + other_total
+    return {'items': items, 'total': total, 'truncated': exact_total >= cap or other_total >= cap,
+            'nextOffset': offset + len(items) if offset + len(items) < total else None}
 
 def api(request):
     config = manifest(request['manifest'])
@@ -516,7 +781,9 @@ def api(request):
     if action == 'diagnostics': return diagnostics(config)
     if action == 'info': return project_info(config)
     if action == 'wave': return wave_info(config, request['path'])
-    if action == 'bind': return bind(config, request['signals'])
+    if action == 'bind':
+        if request.get('store'): return bind_store(config, request['signals'], request.get('waveHash'))
+        return bind(config, request['signals'])
     if action in ('session_load','session_save'):
         path = Path(config['cache']) / 'session.json'
         if action == 'session_save':
@@ -524,29 +791,30 @@ def api(request):
             return {'saved': True}
         return json.loads(path.read_text()) if path.exists() else None
     with database(config) as conn:
-        if action == 'trace': return trace_query(conn, request['id'], request.get('direction', 'drivers'), request.get('depth', 4), request.get('budget', 100), request.get('controls', True))
+        with_bindings = lambda items: attach_bindings(config, conn, items)
+        if action == 'trace':
+            result = trace_query(conn, request['id'], request.get('direction', 'drivers'), request.get('depth', 4), request.get('budget', 100), request.get('controls', True))
+            with_bindings(list(result['symbols'].values()))
+            return result
         if action == 'parent_connection':
             symbol_row = conn.execute('select payload from symbols where id=?', (request['id'],)).fetchone()
             if not symbol_row: return None
             symbol = json.loads(symbol_row[0])
-            candidates = conn.execute('''select distinct s.payload
-                from statements s join edges e on e.statement=s.id
-                where json_extract(s.payload,'$.kind')='PORT'
-                  and json_extract(s.payload,'$.expression.child')=?
-                  and json_extract(s.payload,'$.expression.port')=?
-                  and (e.source=? or e.target=?)
-                order by json_extract(s.payload,'$.location.file'),
-                         json_extract(s.payload,'$.location.line'),
-                         json_extract(s.payload,'$.location.column')''',
-                (symbol['instance'], symbol['name'], symbol['id'], symbol['id'])).fetchall()
+            load = StatementLoader(conn)
+            candidates = [load.assemble(row) for row in conn.execute('''
+                select s.id,s.instance,s.template,s.payload from statements s
+                where s.kind='PORT' and s.child=? and s.port=?
+                  and exists(select 1 from edges e where e.statement=s.id and (e.source=? or e.target=?))''',
+                (symbol['instance'], symbol['name'], symbol['id'], symbol['id']))]
             if not candidates: return None
-            statement = json.loads(candidates[0][0])
+            candidates.sort(key=lambda s: tuple((s.get('location') or {}).get(k, 0) for k in ('file', 'line', 'column')))
+            statement = candidates[0]
             details = statement.get('expression', {})
             connections = details.get('connections', [])
             connected = None
             if connections:
                 connected_row = conn.execute('select payload from symbols where id=?', (connections[0]['symbol'],)).fetchone()
-                if connected_row: connected = json.loads(connected_row[0])
+                if connected_row: connected = with_bindings([json.loads(connected_row[0])])[0]
             return {
                 'instance': details.get('parent'), 'port': details.get('port'),
                 'location': details.get('connectionLocation') or statement.get('location'),
@@ -559,30 +827,50 @@ def api(request):
             return result
         if action == 'children':
             if request.get('parent') is None: return rows(conn, 'instances', 'where parent is null')
-            return rows(conn, 'instances', 'where parent=?', (request['parent'],))
+            return rows(conn, 'instances', 'where parent=? order by path', (request['parent'],))
         if action == 'children_page':
             parent = request.get('parent')
-            limit = max(1, min(int(request.get('limit', 250)), 1000))
-            offset = max(0, int(request.get('offset', 0)))
             clause = 'parent is null' if parent is None else 'parent=?'
             args = () if parent is None else (parent,)
-            total = conn.execute(f'select count(*) from instances where {clause}', args).fetchone()[0]
-            items = rows(conn, 'instances', f'where {clause} order by path limit ? offset ?', (*args, limit, offset))
-            return {'items': items, 'total': total, 'nextOffset': offset + len(items) if offset + len(items) < total else None}
+            return page(conn, 'instances', clause, args, request.get('limit', 250), request.get('offset', 0), 'path')
         if action == 'instance':
             result = rows(conn, 'instances', 'where id=?', (request['id'],))
             return result[0] if result else None
-        if action == 'file_instances': return rows(conn, 'instances', "where json_extract(payload, '$.location.file')=? and json_extract(payload, '$.kind') in ('MODULE','IFACE')", (request['file'],))
-        if action == 'symbols': return rows(conn, 'symbols', 'where instance=? order by name', (request['instance'],))
+        if action == 'ancestors':
+            # Root-first chain in one round trip; the UI used one RPC per level.
+            chain = []
+            current = request['id']
+            while current and len(chain) < 256:
+                row = conn.execute('select payload from instances where id=?', (current,)).fetchone()
+                if not row: break
+                item = json.loads(row[0]); chain.append(item); current = item['parent']
+            return chain[::-1]
+        if action == 'file_instances': return rows(conn, 'instances', "where file=? and kind in ('MODULE','IFACE') order by path", (request['file'],))
+        if action == 'symbols': return with_bindings(rows(conn, 'symbols', 'where instance=? order by name', (request['instance'],)))
         if action == 'symbols_page':
-            limit = max(1, min(int(request.get('limit', 250)), 1000))
-            offset = max(0, int(request.get('offset', 0)))
-            total = conn.execute('select count(*) from symbols where instance=?', (request['instance'],)).fetchone()[0]
-            items = rows(conn, 'symbols', 'where instance=? order by name limit ? offset ?', (request['instance'], limit, offset))
-            return {'items': items, 'total': total, 'nextOffset': offset + len(items) if offset + len(items) < total else None}
+            clause, args = 'instance=?', [request['instance']]
+            if request.get('filter'):
+                clause += " and name like ? escape '\\'"; args.append(like_pattern(request['filter']))
+            if request.get('direction') == 'ports':
+                clause += " and json_extract(payload,'$.direction') in ('INPUT','OUTPUT','INOUT','REF')"
+            result = page(conn, 'symbols', clause, tuple(args), request.get('limit', 250), request.get('offset', 0), 'name')
+            with_bindings(result['items'])
+            return result
         if action == 'symbol':
-            result = rows(conn, 'symbols', 'where id=?', (request['id'],))
+            result = with_bindings(rows(conn, 'symbols', 'where id=?', (request['id'],)))
             return result[0] if result else None
+        if action == 'symbols_by_id':
+            ids = list(request.get('ids', []))[:1000]
+            result = rows(conn, 'symbols', f'where id in ({",".join("?"*len(ids))})', ids) if ids else []
+            return with_bindings(result)
+        if action == 'signal_search':
+            # Design-wide signal finder: `count`, `cnt*`, `tb.u0.count`, `*.u?.data*`.
+            return signal_search(conn, request.get('query', ''), request.get('limit', 200), request.get('offset', 0), with_bindings)
+        if action == 'wave_lookup':
+            store = bindings_db(config, conn)
+            if store is None: return []
+            row = store.execute('select symbols from reverse where wave=?', (encode(request['path']),)).fetchone()
+            return json.loads(row[0]) if row else []
         if action == 'references':
             return [dict(r) for r in conn.execute('select distinct * from refs where symbol=? order by file,line,col', (request['id'],))]
         if action == 'trackable':
@@ -595,8 +883,7 @@ def api(request):
                 if loc and loc['file'] == request['file']:
                     key = (loc['line'], loc['column'], loc['endLine'], loc['endColumn'])
                     spans[key] = {**loc, 'kind': 'symbol', 'symbol': symbol['id'], 'name': symbol['name'], 'access': 'DECL'}
-            for row in conn.execute('''select distinct r.line,r.col,r.endline,r.endcol,s.id,
-                                              json_extract(s.payload,'$.name') as name,r.access
+            for row in conn.execute('''select distinct r.line,r.col,r.endline,r.endcol,s.id,s.name,r.access
                                        from refs r join symbols s on r.symbol=s.id
                                        where s.instance=? and r.file=?
                                        order by r.line,r.col''', (request['instance'], request['file'])):
@@ -621,17 +908,17 @@ def api(request):
             for row in conn.execute('select distinct s.payload from refs r join symbols s on r.symbol=s.id where s.instance=? and r.file=? and r.line=? and r.col<=? and r.endcol>?', (request['instance'], request['file'], request['line'], request['column'], request['column'])):
                 s = json.loads(row[0])
                 if all(x['id'] != s['id'] for x in result): result.append(s)
-            return result
+            return with_bindings(result)
         if action == 'source':
             row = conn.execute('select * from sources where id=?', (request['id'],)).fetchone()
             if not row: raise ValueError('Source is not part of this build')
             data = dict(row)
-            p = Path(data['path'])
-            data['changed'] = not p.is_file() or filehash(p) != data['hash']
+            data['changed'] = bool(file_changed(data['path'], data['hash'], data.pop('size'), data.pop('mtime')))
             return data
         if action == 'search':
-            q = '%' + request.get('query', '').replace('\\','\\\\').replace('%','\\%').replace('_','\\_') + '%'
-            return rows(conn, 'instances', "where path like ? escape '\\' limit 200", (q,))
+            q = request.get('query', '')
+            pattern = path_pattern(q) if '.' in q else like_pattern(q)
+            return rows(conn, 'instances', "where path like ? escape '\\' order by length(path), path limit 200", (pattern,))
     raise ValueError(f'Unknown action: {action}')
 
 def main():

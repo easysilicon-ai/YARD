@@ -19,11 +19,15 @@ async function open(page: any, project = demo) {
     .poll(
       () =>
         page.evaluate(
-          () => Object.keys((window as any).yard.bindings.reverse).length,
+          () => (window as any).yard.bindings?.summary?.matched ?? 0,
         ),
       { timeout: 60000 },
     )
     .toBeGreaterThan(0);
+}
+// Clicks start asynchronous navigation; wait until the UI has no work in flight.
+async function settle(page: any) {
+  await page.waitForFunction(() => (window as any).yard.pending === 0);
 }
 async function instance(page: any, name: string) {
   if (!(await page.getByRole("button", { name, exact: true }).isVisible()))
@@ -391,6 +395,7 @@ test("complex SoC fixture loads generated hierarchy and internal waveform", asyn
   const dut = page.locator(".tree-row").filter({ hasText: "dut" }).first();
   await dut.locator(".instance-label").click();
   await expect(page.locator('[data-symbol="engine_data"]')).toBeVisible();
+  await settle(page);
   const hierarchySignalPoint = await page.evaluate(() => {
     const editor = (window as any).yard.editor;
     const model = editor.getModel();
@@ -426,6 +431,7 @@ test("complex SoC fixture loads generated hierarchy and internal waveform", asyn
   ).toBeVisible();
 
   await dut.locator(".instance-label").click();
+  await settle(page);
   const instancePoint = await page.evaluate(() => {
     const editor = (window as any).yard.editor;
     const model = editor.getModel();
@@ -522,4 +528,153 @@ test("hierarchy width and source height can be resized and persist", async ({
     "aria-valuenow",
     String(stored.sourceHeight),
   );
+});
+
+test("design-wide signal search, signal filter and batch add to waveform", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await open(page);
+  await page.locator("#search-mode").selectOption("signal");
+  await page.locator("#search").fill("tb.u1.cou*");
+  await expect(page.locator(".signal-hit")).toHaveCount(1);
+  await expect(page.locator(".search-summary")).toContainText("1");
+  await page.locator(".signal-hit").first().click();
+  await expect
+    .poll(() => page.evaluate(() => (window as any).yard.currentSymbol?.path))
+    .toEqual(["tb", "u1", "count"]);
+  await expect(page.locator("#instance-path")).toHaveText("tb.u1");
+  await page.locator("#search").fill("count");
+  await expect
+    .poll(() => page.locator(".signal-hit").count())
+    .toBeGreaterThanOrEqual(4);
+  // Per-instance filter is evaluated server-side.
+  await page.locator("#symbol-filter").fill("cou*");
+  await expect(page.locator(".symbol-row")).toHaveCount(1);
+  await page.locator("#symbol-filter").fill("");
+  await page.locator("#ports-only").click();
+  await expect
+    .poll(() => page.locator(".symbol-row").count())
+    .toBeGreaterThan(0);
+  const before = await page.evaluate(
+    () => (window as any).yard.snapshot.displayed.length,
+  );
+  await page.locator("#add-visible").click();
+  await expect(page.locator("#notice")).toContainText("加入");
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as any).yard.snapshot.displayed.length),
+    )
+    .toBeGreaterThan(before);
+  // Hover shows declaration facts and binding state.
+  await page.locator('[data-symbol="count"]').click();
+  const point = await page.evaluate(() => {
+    const y = (window as any).yard;
+    const loc = y.currentSymbol.location;
+    const at = y.editor.getScrolledVisiblePosition({
+      lineNumber: loc.line,
+      column: loc.column + 1,
+    });
+    const rect = document.querySelector("#editor")!.getBoundingClientRect();
+    return { x: rect.x + at.left + 4, y: rect.y + at.top + 8 };
+  });
+  await page.mouse.move(point.x, point.y);
+  await expect(page.locator(".monaco-hover").first()).toContainText("bit", {
+    timeout: 10000,
+  });
+  expect(errors).toEqual([]);
+});
+
+test("double-clicking a waveform edge jumps to the signal driver in source", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await open(page);
+  await addCount(page, "u0");
+  // Move the source focus elsewhere so the double-click has to navigate back.
+  await instance(page, "u1");
+  await page.locator('[data-symbol="count"]').click();
+  await expect
+    .poll(() => page.evaluate(() => (window as any).yard.currentSymbol?.path))
+    .toEqual(["tb", "u1", "count"]);
+  const frame = page.frames().find((f) => f.url().includes("/surfer/"))!;
+  const canvas = frame.locator("canvas");
+  const box = (await canvas.boundingBox())!;
+  // Row y matches the existing single-click test; x lands in the wave area.
+  await canvas.dblclick({
+    position: { x: Math.round(box.width * 0.6), y: 84 },
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as any).yard.snapshot?.activation?.seq ?? 0),
+    )
+    .toBeGreaterThan(0);
+  await expect
+    .poll(() => page.evaluate(() => (window as any).yard.currentSymbol?.path))
+    .toEqual(["tb", "u0", "count"]);
+  await expect(page.locator("#instance-path")).toHaveText("tb.u0");
+  // Not the declaration: the editor must sit on a statement that writes count.
+  await expect(page.locator("#trace-position")).toHaveText(/^Driver 1\/\d+$/);
+  const state = await page.evaluate(() => {
+    const y = (window as any).yard;
+    const line = y.editor.getPosition().lineNumber;
+    return {
+      line,
+      declaration: y.currentSymbol.location.line,
+      text: y.editor.getModel().getLineContent(line).trim(),
+    };
+  });
+  expect(state.line).not.toBe(state.declaration);
+  expect(state.text).toContain("count <=");
+  await expect(page.locator("#notice")).toContainText("Driver 1/");
+  // The remaining static candidates stay reachable.
+  await page.locator("#trace-next").click();
+  await expect(page.locator("#trace-position")).toHaveText(/^Driver 2\//);
+  expect(errors).toEqual([]);
+});
+
+test("waveform double-click ranks real assignments before the declaration initializer", async ({
+  page,
+}) => {
+  await open(page);
+  await instance(page, "u0");
+  await page.locator('[data-symbol="clk"]').click();
+  await expect(page.locator("#add-wave")).toBeEnabled();
+  await page.locator("#add-wave").click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as any).yard.snapshot.displayed.length),
+    )
+    .toBe(1);
+  // Show something else in source so the double-click must navigate.
+  await instance(page, "u1");
+  const frame = page.frames().find((f) => f.url().includes("/surfer/"))!;
+  const canvas = frame.locator("canvas");
+  const box = (await canvas.boundingBox())!;
+  await canvas.dblclick({
+    position: { x: Math.round(box.width * 0.5), y: 84 },
+  });
+  await expect(page.locator("#trace-position")).toHaveText(/^Driver 1\/2$/);
+  const text = await page.evaluate(() => {
+    const y = (window as any).yard;
+    return y.editor
+      .getModel()
+      .getLineContent(y.editor.getPosition().lineNumber)
+      .trim();
+  });
+  // tb declares `logic clk = 0;` and toggles it in an always block.
+  expect(text).toContain("always");
+  expect(text).not.toMatch(/logic\s+clk/);
+  await page.locator("#trace-next").click();
+  await expect(page.locator("#trace-position")).toHaveText(/^Driver 2\/2$/);
+  const initializer = await page.evaluate(() => {
+    const y = (window as any).yard;
+    return y.editor
+      .getModel()
+      .getLineContent(y.editor.getPosition().lineNumber)
+      .trim();
+  });
+  expect(initializer).toMatch(/logic\s+clk/);
 });

@@ -108,6 +108,49 @@ function cancelJob(job) {
     }
   }
 }
+// One long-lived adapter answers interactive queries (the desktop host does
+// the same). Spawning Python per request cost ~40 ms before any SQLite work.
+class AdapterService {
+  child = null;
+  buffer = "";
+  waiting = [];
+  start() {
+    const child = spawn(
+      "python3",
+      [resolve(root, "scripts/yard.py"), "serve"],
+      { cwd: root, stdio: ["pipe", "pipe", "inherit"] },
+    );
+    this.child = child;
+    this.buffer = "";
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      this.buffer += chunk;
+      let index;
+      while ((index = this.buffer.indexOf("\n")) >= 0) {
+        const line = this.buffer.slice(0, index);
+        this.buffer = this.buffer.slice(index + 1);
+        this.waiting.shift()?.resolve(line);
+      }
+    });
+    child.on("exit", () => {
+      if (this.child === child) this.child = null;
+      for (const pending of this.waiting.splice(0))
+        pending.reject(Error("Yard adapter exited"));
+    });
+  }
+  call(input) {
+    if (!this.child) this.start();
+    const line = JSON.stringify(JSON.parse(input)) + "\n";
+    return new Promise((resolveCall, reject) => {
+      this.waiting.push({ resolve: resolveCall, reject });
+      this.child.stdin.write(line);
+    });
+  }
+  stop() {
+    this.child?.kill("SIGTERM");
+  }
+}
+const adapter = new AdapterService();
 const server = await createServer({
   root,
   optimizeDeps: { entries: ["index.html"] },
@@ -175,26 +218,15 @@ const server = await createServer({
             res.writeHead(413).end();
             return;
           }
-          const child = spawn(
-            "python3",
-            [resolve(root, "scripts/yard.py"), "rpc"],
-            { cwd: root },
-          );
-          let output = "",
-            error = "";
-          child.stdout.on("data", (c) => (output += c));
-          child.stderr.on("data", (c) => (error += c));
-          child.on("error", (e) => {
-            res
-              .writeHead(500, { "Content-Type": "application/json" })
-              .end(JSON.stringify({ error: e.message }));
-          });
-          child.on("close", () => {
-            res
-              .writeHead(200, { "Content-Type": "application/json" })
-              .end(output || JSON.stringify({ error }));
-          });
-          child.stdin.end(input);
+          let output;
+          try {
+            output = await adapter.call(input);
+          } catch (error) {
+            output = JSON.stringify({ error: error.message });
+          }
+          res
+            .writeHead(200, { "Content-Type": "application/json" })
+            .end(output);
         });
         server.middlewares.use("/api/wave", (req, res) => {
           try {
@@ -221,6 +253,7 @@ const server = await createServer({
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.once(signal, () => {
     for (const job of jobs.values()) cancelJob(job);
+    adapter.stop();
     process.exit(0);
   });
 }

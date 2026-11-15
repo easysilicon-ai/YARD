@@ -1,16 +1,16 @@
-npm warn Unknown user config "reigstery". This will stop working in the next major version of npm.
 
-> yard@0.1.0 test:e2e
-> playwright test
+Running 11 tests using 1 worker
 
+  ✓   1 tests/e2e/navigation.spec.ts:56:1 › real FST: source selection, repeated instances, canvas reverse navigation, exact time and session (4.9s)
+  ✓   2 tests/e2e/navigation.spec.ts:133:1 › generate and escaped signal paths map without confusing instances (1.7s)
+  ✓   3 tests/e2e/navigation.spec.ts:160:1 › real SPI and UVM waveform projects load and bind (2.6s)
+  ✓   4 tests/e2e/navigation.spec.ts:187:1 › static driver/load tracing crosses ports and navigates function definitions (1.5s)
+  ✓   5 tests/e2e/navigation.spec.ts:228:1 › Verdi-style source navigation: double-click driver and step through loads (1.9s)
+  ✓   6 tests/e2e/navigation.spec.ts:317:1 › M4 progress, cancellation, diagnostics and hierarchy pagination (2.8s)
+  ✓   7 tests/e2e/navigation.spec.ts:373:1 › complex SoC fixture loads generated hierarchy and internal waveform (2.2s)
+  ✓   8 tests/e2e/navigation.spec.ts:474:1 › hierarchy width and source height can be resized and persist (1.5s)
+  ✓   9 tests/e2e/navigation.spec.ts:533:1 › design-wide signal search, signal filter and batch add to waveform (3.0s)
+  ✓  10 tests/e2e/navigation.spec.ts:589:1 › double-clicking a waveform edge jumps to the signal driver in source (1.9s)
+  ✓  11 tests/e2e/navigation.spec.ts:638:1 › waveform double-click ranks real assignments before the declaration initializer (1.6s)
 
-Running 4 tests using 1 worker
-
-(node:12296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-  ✓  1 tests/e2e/navigation.spec.ts:45:1 › real FST: source selection, repeated instances, canvas reverse navigation, exact time and session (10.7s)
-  ✓  2 tests/e2e/navigation.spec.ts:117:1 › generate and escaped signal paths map without confusing instances (4.6s)
-  ✓  3 tests/e2e/navigation.spec.ts:144:1 › real SPI and UVM waveform projects load and bind (15.4s)
-  ✓  4 tests/e2e/navigation.spec.ts:171:1 › static driver/load tracing crosses ports and navigates function definitions (4.2s)
-
-  4 passed (35.5s)
+  11 passed (26.5s)

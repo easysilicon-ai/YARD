@@ -1,12 +1,12 @@
 {
-  "date": "2026-09-09T14:09:59.775Z",
-  "cachedOpenMs": 263.202667,
-  "firstPageExpandMs": 172.04525000000012,
-  "frameP95Ms": 16.799999999999955,
+  "date": "2026-11-13T18:56:40.200Z",
+  "cachedOpenMs": 476.344292,
+  "firstPageExpandMs": 90.44300000000021,
+  "frameP95Ms": 16.700000000000273,
   "frameMaxMs": 16.800000000000182,
   "renderedTreeRows": 251,
   "renderedSymbolRows": 6,
-  "jsHeapBytes": 18200000,
+  "jsHeapBytes": 20500000,
   "limits": {
     "cachedOpenMs": 2000,
     "firstPageExpandMs": 1000,

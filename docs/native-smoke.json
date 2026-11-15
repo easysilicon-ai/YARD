@@ -3,10 +3,19 @@
     "executable": "/Users/yachting/develop/chip_toolchains/yard/src-tauri/target/release/bundle/macos/Yard.app/Contents/MacOS/yard-adapter",
     "frozen": true
   },
-  "buildId": "4ad444b3d648c721c4380c1b08f46f16ff2fbf36087d32dcde04e7a7506e451e",
-  "cursor": null,
-  "displayed": [],
-  "driverEnabled": false,
+  "binding": "matched",
+  "buildId": "dfc7909bb49ef4e7818905d8c1a4ced34cde5420f74eb081d4767317a0f109c6",
+  "cursor": "9007199254740993",
+  "displayed": [
+    {
+      "id": 1,
+      "path": [
+        "tb",
+        "clk"
+      ]
+    }
+  ],
+  "driverEnabled": true,
   "health": {
     "errors": [],
     "raf": 1,
@@ -16,25 +25,32 @@
     "visibility": "visible"
   },
   "loaded": true,
-  "loadsEnabled": false,
+  "loadsEnabled": true,
   "native": true,
-  "notice": "波形已加载，构建身份已验证。",
+  "notice": "已加入波形：tb.clk",
   "origin": "tauri://localhost",
-  "phase": 1,
+  "phase": 4,
   "project": "Counter lanes · 双向导航示例",
-  "selected": null,
+  "selected": [
+    "tb",
+    "clk"
+  ],
   "source": "96b330ba725d077b313f",
-  "sourceClick": false,
-  "sourceDoubleClick": false,
-  "sourceLine": 9,
-  "stage": "running",
-  "tracePosition": "",
+  "sourceClick": true,
+  "sourceDoubleClick": true,
+  "sourceLine": 16,
+  "sourceSymbol": [
+    "tb",
+    "clk"
+  ],
+  "stage": "passed",
+  "tracePosition": "Driver 1/2",
   "url": "tauri://localhost",
   "waveform": {
     "bytes": 902,
-    "hash": "acb08f83089f497803c4d3851f274b4f760631338a4bd6909829619a9fa9f247",
+    "hash": "610e52bf60883453487921bfdaaf7090787caa759893ed76b10ff3a5ef57e436",
     "path": "/Users/yachting/develop/chip_toolchains/yard/examples/demo/.yard/run/wave.fst",
     "provenance": "verified",
-    "runId": "9c0fd1b2c39bd01160eae7b9b24ffa52138db27b39e67614da292631b6bbdb04"
+    "runId": "8d1d2a1630f510ff6e7a740118b0e38672557c1f8df6bbe279934774bd2dff0d"
   }
 }

@@ -1,4 +1,10 @@
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
+// editor.api.js is the bare editor; load only the contributions Yard uses.
+import "monaco-editor/esm/vs/editor/contrib/hover/browser/hoverContribution.js";
+import "monaco-editor/esm/vs/editor/contrib/find/browser/findController.js";
+import "monaco-editor/esm/vs/editor/contrib/contextmenu/browser/contextmenu.js";
+import "monaco-editor/esm/vs/editor/contrib/folding/browser/folding.js";
+import "monaco-editor/esm/vs/editor/contrib/bracketMatching/browser/bracketMatching.js";
 import EditorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { JobCancelled, rpc, runJob, waveURL } from "./api";
 import { Waveform } from "./waveform";
@@ -8,8 +14,10 @@ import type {
   Span,
   SymbolInfo,
   Snapshot,
-  Bindings,
+  Binding,
+  BindingSummary,
   Diagnostics,
+  Page,
   ParentConnection,
 } from "./types";
 import "./style.css";
@@ -84,10 +92,10 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
 $("app").innerHTML =
   `<header><div class="brand"><b>Y</b><strong>YARD</strong><span>HDL DEBUG WORKBENCH</span></div><span class="milestone">MVP · M0—M4</span><button id="diagnostics">环境诊断</button><button id="save">保存会话</button></header>
 <div class="projectbar"><label>项目</label><input id="manifest" aria-label="项目配置路径" value="examples/demo/yard.json"><button id="open" class="primary">打开 / 索引</button><button id="rebuild">重新索引</button><button id="simulate">编译并仿真</button><div id="job-progress" hidden><progress id="progress" max="100" value="0"></progress><span id="progress-text"></span><button id="cancel-job">取消</button></div></div>
-<div class="workspace"><aside><div class="panel-title">DESIGN HIERARCHY <span id="instance-count"></span></div><input id="search" placeholder="搜索实例路径…" aria-label="搜索实例"><div id="tree"></div><div class="panel-title symbols-title">INSTANCE SIGNALS <span id="symbol-count"></span></div><div id="symbols"></div></aside><div id="sidebar-resizer" class="pane-resizer vertical" role="separator" aria-label="调整层级窗格宽度" aria-orientation="vertical" tabindex="0" title="拖动调整层级窗格宽度；双击恢复默认"></div>
-<main><div class="sourcebar"><span id="context"><span>INSTANCE</span><strong id="instance-path">—</strong><span id="parameters"></span><select id="instance-options" aria-label="源码实例上下文" hidden></select></span><button id="back" title="后退">←</button><button id="forward" title="前进">→</button><select id="files" aria-label="源码文件"></select><button id="definition">定义</button><button id="parent-connection" disabled title="向上一级：端口跳到实际连接，其他情况跳到当前实例的例化位置">↑ 上层连接</button><span class="source-trace-tools"><button id="trace-driver" disabled title="跳到第一个 Driver；也可在源码中双击信号">Driver</button><button id="trace-load" disabled title="跳到第一个 Load">Loads</button><button id="trace-previous" disabled aria-label="上一个追踪位置" title="上一个追踪位置">↑</button><button id="trace-next" disabled aria-label="下一个追踪位置" title="下一个追踪位置">↓</button><span id="trace-position"></span></span><button id="add-wave" class="primary compact" disabled>＋波形</button></div><section id="source"><div id="editor"></div></section>
-<div id="source-resizer" class="pane-resizer horizontal" role="separator" aria-label="调整源码窗格高度" aria-orientation="horizontal" tabindex="0" title="拖动调整源码窗格高度；双击恢复默认"></div><section id="lower-pane"><div class="sheet-tabs"><button id="wave-tab" class="active">WAVEFORM <span id="wave-state">等待波形</span></button><button id="trace-tab">TRACE</button></div><div id="wave-sheet" class="sheet"><div class="wavebar"><input id="wave-path" aria-label="波形路径" placeholder="FST / VCD 路径"><button id="load-wave">加载 / 重载</button><input id="cursor" aria-label="时间 tick" placeholder="时间 tick"><button id="go-time">定位</button></div><div id="wave-container"></div></div><div id="trace-sheet" class="sheet" hidden><div id="inspector"><div class="trace-summary"><strong id="selected-symbol">选择源码或左侧信号</strong><span id="symbol-detail"></span><div class="trace-actions"><button id="drivers" disabled>展开 Drivers</button><button id="loads" disabled>展开 Loads</button><label>深度 <input id="trace-depth" type="number" min="1" max="32" value="6"></label><label><input id="trace-controls" type="checkbox" checked> 控制依赖</label></div></div><div class="trace-content"><div id="trace-results"></div><div class="trace-secondary"><div id="calls"></div><div id="references"></div></div></div></div></div></section></main></div>
-<footer><span id="project-status">NO PROJECT</span><span id="notice" role="status">打开项目，建立源码与波形的关联。</span><span id="time-status">时间单位随波形</span><span>Verilator × Surfer</span></footer>
+<div class="workspace"><aside><div class="panel-title">DESIGN HIERARCHY <span id="instance-count"></span></div><div class="search-row"><select id="search-mode" aria-label="搜索范围"><option value="instance">实例</option><option value="signal">信号</option></select><input id="search" placeholder="搜索实例路径… (tb.u0, *fifo*)" aria-label="搜索实例或信号"></div><div id="tree"></div><div class="panel-title symbols-title">INSTANCE SIGNALS <span id="symbol-count"></span></div><div class="symbol-tools"><input id="symbol-filter" placeholder="过滤信号 (* ?)" aria-label="过滤当前实例信号"><button id="ports-only" aria-pressed="false" title="只显示端口">端口</button><button id="add-visible" title="把列表中已匹配波形的信号全部加入波形">→波形</button></div><div id="symbols"></div></aside><div id="sidebar-resizer" class="pane-resizer vertical" role="separator" aria-label="调整层级窗格宽度" aria-orientation="vertical" tabindex="0" title="拖动调整层级窗格宽度；双击恢复默认"></div>
+<main><div class="sourcebar"><span id="context"><span>INSTANCE</span><strong id="instance-path">—</strong><span id="parameters"></span><select id="instance-options" aria-label="源码实例上下文" hidden></select></span><button id="back" title="后退">←</button><button id="forward" title="前进">→</button><select id="files" aria-label="源码文件"></select><button id="definition">定义</button><button id="parent-connection" disabled title="向上一级（Alt+U）：端口跳到实际连接，其他情况跳到当前实例的例化位置">↑ 上层连接</button><span class="source-trace-tools"><button id="trace-driver" disabled title="跳到第一个 Driver（Alt+D）；也可在源码中双击信号">Driver</button><button id="trace-load" disabled title="跳到第一个 Load（Alt+L）">Loads</button><button id="trace-previous" disabled aria-label="上一个追踪位置" title="上一个追踪位置">↑</button><button id="trace-next" disabled aria-label="下一个追踪位置" title="下一个追踪位置">↓</button><span id="trace-position"></span></span><button id="add-wave" class="primary compact" disabled title="加入波形（Alt+W）">＋波形</button></div><section id="source"><div id="editor"></div></section>
+<div id="source-resizer" class="pane-resizer horizontal" role="separator" aria-label="调整源码窗格高度" aria-orientation="horizontal" tabindex="0" title="拖动调整源码窗格高度；双击恢复默认"></div><section id="lower-pane"><div class="sheet-tabs"><button id="wave-tab" class="active">WAVEFORM <span id="wave-state">等待波形</span></button><button id="trace-tab">TRACE</button></div><div id="wave-sheet" class="sheet"><div class="wavebar"><input id="wave-path" aria-label="波形路径" placeholder="FST / VCD 路径"><button id="load-wave">加载 / 重载</button><input id="cursor" aria-label="时间 tick" placeholder="时间 tick"><button id="go-time">定位</button></div><div id="wave-container"></div></div><div id="trace-sheet" class="sheet" hidden><div id="inspector"><div class="trace-summary"><strong id="selected-symbol">选择源码或左侧信号</strong><span id="symbol-detail"></span><div class="trace-actions"><button id="drivers" disabled>展开 Drivers</button><button id="loads" disabled>展开 Loads</button><label>深度 <input id="trace-depth" type="number" min="1" max="32" value="6"></label><label><input id="trace-controls" type="checkbox" checked> 控制依赖</label><button id="trace-add-waves" disabled title="把追踪结果中已匹配的信号全部加入波形">全部加入波形</button></div></div><div class="trace-content"><div id="trace-results"></div><div class="trace-secondary"><div id="calls"></div><div id="references"></div></div></div></div></div></section></main></div>
+<footer><span id="project-status">NO PROJECT</span><span id="notice" role="status">打开项目，建立源码与波形的关联。</span><span id="time-status">时间单位随波形</span><span class="hint" title="源码：单击选中 · 双击 Driver · Alt+D/L/W/U · Alt+←/→ 历史&#10;波形：单击名称同步源码 · 双击波形边沿跳到该信号的 Driver">⌨ 快捷键</span><span>Verilator × Surfer</span></footer>
 <dialog id="diagnostic-dialog"><form method="dialog"><div class="dialog-title"><strong>环境与工程诊断</strong><button aria-label="关闭">×</button></div><div id="diagnostic-platform"></div><div id="diagnostic-list"></div><div id="diagnostic-logs"></div></form></dialog>`;
 const editor = monaco.editor.create($("editor"), {
   value:
@@ -280,10 +288,25 @@ let project: Project | null = null,
   sourceContextInstance: Instance | null = null,
   currentSymbol: SymbolInfo | null = null,
   currentFile = "",
-  bindings: Bindings = { bindings: {}, reverse: {} },
+  bindingSummary: BindingSummary | null = null,
   snapshot: Snapshot | null = null,
   waveIdentity: any = null;
 let symbols: SymbolInfo[] = [];
+// Bindings live server-side (bindings.sqlite); this cache holds the ones the
+// UI has already received, so per-design JSON never crosses the bridge.
+const bindingCache = new Map<string, Binding>();
+let lastActivation = 0;
+let lastTrace: any = null;
+let symbolFilter = "";
+let portsOnly = false;
+function remember<T extends SymbolInfo>(items: T[]): T[] {
+  for (const item of items)
+    if (item?.binding) bindingCache.set(item.id, item.binding);
+  return items;
+}
+function bindingOf(symbol: SymbolInfo | null | undefined): Binding | undefined {
+  return symbol ? bindingCache.get(symbol.id) : undefined;
+}
 let symbolTotal = 0;
 let nextSymbolOffset: number | null = null;
 let lastSelected = "";
@@ -303,6 +326,9 @@ interface TraceLocation {
   kind: string;
   depth: number;
   port?: SymbolInfo;
+  // `int x = 0;` makes the declaration its own first "driver". Stepping to it
+  // looks like a jump to the declaration, so real assignments rank first.
+  initializer: boolean;
 }
 interface TrackableSpan extends Span {
   kind: "symbol" | "instance";
@@ -310,6 +336,7 @@ interface TrackableSpan extends Span {
   instance?: string;
   name: string;
   definition?: string;
+  access?: string;
 }
 let traceNavigation: {
   direction: "drivers" | "loads";
@@ -326,7 +353,11 @@ const notice = (text: string, error = false) => {
   $("notice").textContent = text;
   $("notice").classList.toggle("error", error);
 };
+// Number of UI operations in flight; tests wait for 0 before measuring the
+// editor, because navigation finishes asynchronously after a click.
+let pendingWork = 0;
 async function perform(work: () => Promise<void>) {
+  pendingWork++;
   try {
     await work();
   } catch (e) {
@@ -335,6 +366,8 @@ async function perform(work: () => Promise<void>) {
       notice(String(e), true);
       console.error(e);
     }
+  } finally {
+    pendingWork--;
   }
 }
 function button(text: string, callback: () => void, cls = "") {
@@ -374,7 +407,6 @@ function updateSelectedSymbolHighlight() {
         options: {
           inlineClassName: "selected-symbol-highlight",
           inlineClassNameAffectsLetterSpacing: false,
-          hoverMessage: { value: `**${symbol.name}** · 当前选中信号` },
         },
       })),
   );
@@ -421,7 +453,7 @@ function showSelectedSymbol(symbol: SymbolInfo) {
   $<HTMLButtonElement>("drivers").disabled = false;
   $<HTMLButtonElement>("loads").disabled = false;
   $("selected-symbol").textContent = symbol.name;
-  const binding = bindings.bindings[symbol.id];
+  const binding = bindingOf(symbol);
   const states: Record<string, string> = {
     matched: "已匹配波形",
     ambiguous: "波形匹配有歧义",
@@ -429,7 +461,7 @@ function showSelectedSymbol(symbol: SymbolInfo) {
     width_mismatch: "位宽不一致",
   };
   $("symbol-detail").textContent =
-    `${symbol.width ?? "?"} bit · ${symbol.dtype} · ${symbol.direction} · ${states[binding?.state] ?? "请先加载波形"}`;
+    `${symbol.width ?? "?"} bit · ${symbol.dtype} · ${symbol.direction} · ${(binding ? states[binding.state] : undefined) ?? "请先加载波形"}`;
   $<HTMLButtonElement>("add-wave").disabled = binding?.state !== "matched";
   updateParentConnectionButton();
   updateTraceToolbar();
@@ -475,6 +507,7 @@ async function openProject(force = false, simulate = false) {
     for (const model of models.values()) model.dispose();
     models.clear();
     trackableCache.clear();
+    symbolDetails.clear();
     visibleTrackableSpans = [];
     trackableDecoration.clear();
     selectedSymbolDecoration.clear();
@@ -484,9 +517,11 @@ async function openProject(force = false, simulate = false) {
     sourceContextInstance = null;
     currentSymbol = null;
     clearTraceNavigation();
-    bindings = { bindings: {}, reverse: {} };
+    bindingSummary = null;
+    bindingCache.clear();
     snapshot = null;
     lastSelected = "";
+    lastTrace = null;
     history = [];
     historyIndex = -1;
     lastSourceClick = null;
@@ -598,14 +633,9 @@ async function loadChildPage(
   }
 }
 async function revealInstance(item: Instance) {
-  const chain: Instance[] = [];
-  let cursor: Instance | null = item;
-  while (cursor) {
-    chain.unshift(cursor);
-    cursor = cursor.parent
-      ? await rpc<Instance | null>(manifest, "instance", { id: cursor.parent })
-      : null;
-  }
+  const chain = item.parent
+    ? await rpc<Instance[]>(manifest, "ancestors", { id: item.id })
+    : [item];
   for (let i = 0; i < chain.length; i++) {
     const row = document.querySelector<HTMLElement>(
       `[data-instance="${chain[i].id}"]`,
@@ -644,15 +674,15 @@ async function selectInstance(
   currentInstance = instance;
   sourceContextInstance = null;
   let sourceContext = instance;
-  while (
-    !["MODULE", "IFACE"].includes(sourceContext.kind) &&
-    sourceContext.parent
-  ) {
-    const parent = await rpc<Instance | null>(manifest, "instance", {
-      id: sourceContext.parent,
-    });
-    if (!parent || generation !== navigation) return;
-    sourceContext = parent;
+  if (!["MODULE", "IFACE"].includes(instance.kind) && instance.parent) {
+    const chain = await rpc<Instance[]>(manifest, "ancestors", { id: id });
+    if (generation !== navigation) return;
+    sourceContext =
+      [...chain]
+        .reverse()
+        .find((item) => ["MODULE", "IFACE"].includes(item.kind)) ??
+      chain[0] ??
+      instance;
   }
   sourceContextInstance = sourceContext;
   if (!preserveTraceNavigation) clearTraceNavigation();
@@ -685,15 +715,7 @@ async function selectInstance(
   // instance while Monaco still accepts clicks against the previous model.
   if (goSource && instance.location) await showSource(instance.location);
   if (generation !== navigation || currentInstance?.id !== instance.id) return;
-  const page = await rpc<{
-    items: SymbolInfo[];
-    total: number;
-    nextOffset: number | null;
-  }>(manifest, "symbols_page", {
-    instance: sourceContext.id,
-    limit: 250,
-    offset: 0,
-  });
+  const page = await fetchSymbolPage(sourceContext.id, 0);
   if (generation !== navigation || currentInstance?.id !== instance.id) return;
   symbols = page.items;
   symbolTotal = page.total;
@@ -731,9 +753,9 @@ function renderSymbols() {
     const meta = document.createElement("small");
     meta.textContent = `${symbol.width ?? "?"}b ${symbol.direction === "NONE" ? "" : symbol.direction}`;
     const status = document.createElement("i");
-    status.className =
-      bindings.bindings[symbol.id]?.state === "matched" ? "bound" : "unbound";
-    status.title = bindings.bindings[symbol.id]?.state ?? "未加载波形";
+    const binding = bindingOf(symbol);
+    status.className = binding?.state === "matched" ? "bound" : "unbound";
+    status.title = binding?.state ?? "未加载波形";
     row.append(status, name, meta);
     $("symbols").append(row);
   }
@@ -749,18 +771,38 @@ function renderSymbols() {
   updateSelectedSymbolHighlight();
 }
 
+async function fetchSymbolPage(instance: string, offset: number) {
+  const page = await rpc<Page<SymbolInfo>>(manifest, "symbols_page", {
+    instance,
+    limit: 250,
+    offset,
+    filter: symbolFilter || undefined,
+    direction: portsOnly ? "ports" : undefined,
+  });
+  remember(page.items);
+  return page;
+}
+let symbolReloadSequence = 0;
+async function reloadSymbols() {
+  if (!sourceContextInstance) return;
+  const instance = sourceContextInstance.id;
+  const request = ++symbolReloadSequence;
+  const page = await fetchSymbolPage(instance, 0);
+  // Filter typing and the ports toggle can overlap; only the newest wins.
+  if (
+    request !== symbolReloadSequence ||
+    sourceContextInstance?.id !== instance
+  )
+    return;
+  symbols = page.items;
+  symbolTotal = page.total;
+  nextSymbolOffset = page.nextOffset;
+  renderSymbols();
+}
 async function loadMoreSymbols() {
   if (!sourceContextInstance || nextSymbolOffset === null) return;
   const instance = sourceContextInstance.id;
-  const page = await rpc<{
-    items: SymbolInfo[];
-    total: number;
-    nextOffset: number | null;
-  }>(manifest, "symbols_page", {
-    instance,
-    limit: 250,
-    offset: nextSymbolOffset,
-  });
+  const page = await fetchSymbolPage(instance, nextSymbolOffset);
   if (sourceContextInstance?.id !== instance) return;
   symbols.push(...page.items);
   symbolTotal = page.total;
@@ -827,12 +869,6 @@ async function markTrackableSignals(file: string, instance: string) {
           span.kind === "instance"
             ? "trackable-signal trackable-instance"
             : "trackable-signal",
-        hoverMessage: {
-          value:
-            span.kind === "instance"
-              ? `**${span.name}** · 点击进入 ${span.definition ?? "模块"}`
-              : `**${span.name}** · 单击选中，双击追踪 Driver`,
-        },
       },
     })),
   );
@@ -911,11 +947,15 @@ function selectSourceSpan(span: Span) {
   );
 }
 async function selectSymbol(symbol: SymbolInfo, jump = false) {
+  remember([symbol]);
   if (sourceContextInstance?.id !== symbol.instance)
     await selectInstance(symbol.instance, false);
   clearTraceNavigation();
   $("trace-results").replaceChildren();
+  lastTrace = null;
+  $<HTMLButtonElement>("trace-add-waves").disabled = true;
   showSelectedSymbol(symbol);
+  void syncWaveSelection(symbol);
   if (jump && symbol.location) await showSource(symbol.location);
   const refs = await rpc<any[]>(manifest, "references", { id: symbol.id });
   if (currentSymbol?.id !== symbol.id) return;
@@ -980,6 +1020,11 @@ async function showTrace(direction: "drivers" | "loads", depth?: number) {
     controls: $<HTMLInputElement>("trace-controls").checked,
   });
   if (currentSymbol?.id !== symbol.id) return null;
+  remember(Object.values(trace.symbols) as SymbolInfo[]);
+  lastTrace = trace;
+  $<HTMLButtonElement>("trace-add-waves").disabled = !Object.values(
+    trace.symbols,
+  ).some((item: any) => bindingOf(item)?.state === "matched");
   const container = $("trace-results");
   container.replaceChildren();
   const title = document.createElement("h4");
@@ -1124,7 +1169,18 @@ async function startTraceNavigation(direction: "drivers" | "loads") {
     ].join(":");
     if (seen.has(key)) continue;
     seen.add(key);
+    const initializer =
+      direction === "drivers" &&
+      (statement.writes as string[]).some((id) => {
+        const written = trace.symbols[id]?.location;
+        return (
+          written &&
+          written.file === statement.location.file &&
+          written.line === statement.location.line
+        );
+      });
     targets.push({
+      initializer,
       instance: statement.instance,
       location: statement.location,
       text: statement.text ?? "",
@@ -1140,6 +1196,7 @@ async function startTraceNavigation(direction: "drivers" | "loads") {
   }
   targets.sort(
     (left, right) =>
+      Number(left.initializer) - Number(right.initializer) ||
       left.depth - right.depth ||
       left.location.file.localeCompare(right.location.file) ||
       left.location.line - right.location.line ||
@@ -1164,17 +1221,70 @@ $("trace-previous").onclick = () =>
   perform(() => jumpToTraceTarget((traceNavigation?.index ?? 0) - 1));
 $("trace-next").onclick = () =>
   perform(() => jumpToTraceTarget((traceNavigation?.index ?? -1) + 1));
-async function addWave() {
-  if (!currentSymbol) return;
-  const binding = bindings.bindings[currentSymbol.id];
-  if (binding?.state !== "matched") throw Error("信号尚未唯一匹配");
+function isDisplayed(path: string[]) {
+  const key = JSON.stringify(path);
+  return Boolean(
+    snapshot?.displayed.some((item) => JSON.stringify(item.path) === key),
+  );
+}
+// Source → waveform: selecting a signal that is already displayed focuses its
+// row in Surfer, as nTrace/nWave keep their selections in step.
+async function syncWaveSelection(symbol: SymbolInfo) {
+  const binding = bindingOf(symbol);
+  if (binding?.state !== "matched" || loadingWave) return;
   const path = binding.waves[0].path;
   if (
-    !snapshot?.displayed.some(
-      (item) => JSON.stringify(item.path) === JSON.stringify(path),
-    )
+    !isDisplayed(path) ||
+    JSON.stringify(snapshot?.selected) === JSON.stringify(path)
   )
-    await waveform.request("add", { path });
+    return;
+  programmaticWave = true;
+  try {
+    const state = await waveform.request("focus", { path });
+    if (state) {
+      snapshot = state;
+      lastSelected = JSON.stringify(state.selected);
+    }
+  } catch {
+    /* the row may have been removed in Surfer meanwhile */
+  } finally {
+    programmaticWave = false;
+  }
+}
+async function addWaves(items: SymbolInfo[], label: string) {
+  const paths: string[][] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const binding = bindingOf(item);
+    if (binding?.state !== "matched") continue;
+    const key = JSON.stringify(binding.waves[0].path);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    paths.push(binding.waves[0].path);
+  }
+  if (!paths.length) throw Error("没有可加入的已匹配波形信号");
+  if (paths.length > 500)
+    throw Error(`一次最多加入 500 个信号（当前 ${paths.length}）；请先过滤。`);
+  let added = 0;
+  programmaticWave = true;
+  try {
+    for (const path of paths) {
+      if (isDisplayed(path)) continue;
+      const state = await waveform.request("add", { path });
+      if (state) snapshot = state;
+      added++;
+    }
+  } finally {
+    programmaticWave = false;
+  }
+  notice(`${label}：加入 ${added} 个波形信号（已匹配 ${paths.length}）。`);
+}
+async function addWave() {
+  if (!currentSymbol) return;
+  const binding = bindingOf(currentSymbol);
+  if (binding?.state !== "matched") throw Error("信号尚未唯一匹配");
+  const path = binding.waves[0].path;
+  if (!isDisplayed(path)) await waveform.request("add", { path });
   programmaticWave = true;
   try {
     const state = await waveform.request("focus", { path });
@@ -1190,7 +1300,8 @@ async function addWave() {
 async function loadWave(session: any = null) {
   if (!project) return;
   loadingWave = true;
-  bindings = { bindings: {}, reverse: {} };
+  bindingSummary = null;
+  bindingCache.clear();
   lastSelected = "";
   renderSymbols();
   try {
@@ -1200,15 +1311,24 @@ async function loadWave(session: any = null) {
     const meta: Snapshot = await waveform.request("load", {
       url: waveURL(path),
     });
-    bindings = await rpc<Bindings>(manifest, "bind", {
+    bindingSummary = await rpc<BindingSummary>(manifest, "bind", {
       signals: meta.variables,
+      store: true,
+      waveHash: waveIdentity.hash,
     });
     snapshot = meta;
+    lastActivation = meta.activation?.seq ?? 0;
+    const matched = bindingSummary.summary.matched ?? 0;
     $("wave-state").textContent =
-      `${meta.variables.length} signals · ${waveIdentity.provenance}`;
+      `${meta.variables.length} signals · ${matched} 匹配 · ${waveIdentity.provenance}`;
+    await reloadSymbols();
+    if (currentSymbol)
+      currentSymbol =
+        (await rpc<SymbolInfo | null>(manifest, "symbol", {
+          id: currentSymbol.id,
+        })) ?? currentSymbol;
     $("time-status").textContent =
       `timescale ${JSON.stringify(meta.timescale)}`;
-    renderSymbols();
     if (currentSymbol) await selectSymbol(currentSymbol);
     if (session?.waveHash === waveIdentity.hash) {
       for (const path of session.displayed ?? [])
@@ -1234,26 +1354,64 @@ async function loadWave(session: any = null) {
     loadingWave = false;
   }
 }
+async function waveSymbol(path: string[]): Promise<SymbolInfo | null> {
+  const ids = await rpc<string[]>(manifest, "wave_lookup", { path });
+  if (!ids.length) {
+    notice(`波形信号暂无源码映射：${pathText(path)}`);
+    return null;
+  }
+  if (ids.length !== 1) {
+    notice("该波形对应多个源码符号，请在实例树选择上下文。");
+    return null;
+  }
+  return rpc<SymbolInfo | null>(manifest, "symbol", { id: ids[0] });
+}
+// Double-click on a waveform row (snapped to the nearest edge like the
+// cursor): go to what drives the signal, as double-clicking it in source does.
+// The static graph cannot tell which driver caused this particular edge, so
+// all candidates stay reachable with the Driver ↑/↓ buttons. A signal with no
+// static driver (e.g. a top-level input) falls back to its declaration.
+async function revealWaveActivation(path: string[], time: string) {
+  const navAt = navigation;
+  const symbol = await waveSymbol(path);
+  if (!symbol || navAt !== navigation) return;
+  await selectSymbol(symbol, false);
+  await startTraceNavigation("drivers");
+  if (traceNavigation?.origin.id === symbol.id) {
+    notice(
+      `${pathText(symbol.path)} @ ${time} · Driver 1/${traceNavigation.targets.length}（静态候选；↑/↓ 查看其余）`,
+    );
+    return;
+  }
+  if (symbol.location) {
+    await showSource(symbol.location);
+    selectSourceSpan(symbol.location);
+  }
+  notice(
+    `${pathText(symbol.path)} @ ${time} · 没有静态 Driver，显示声明 L${symbol.location?.line ?? "?"}`,
+  );
+}
 waveform.onSnapshot = (s) => {
   snapshot = s;
   if (s.cursor !== null && !cursorDirty)
     $<HTMLInputElement>("cursor").value = s.cursor;
-  if (loadingWave || programmaticWave || !project) return;
+  if (loadingWave || !project) return;
+  const activation = s.activation;
+  if (activation && activation.seq !== lastActivation) {
+    lastActivation = activation.seq;
+    lastSelected = JSON.stringify(s.selected);
+    perform(() => revealWaveActivation(activation.path, activation.time));
+    return;
+  }
+  if (programmaticWave) return;
   const key = JSON.stringify(s.selected);
   if (key === lastSelected) return;
   lastSelected = key;
-  const ids = bindings.reverse[key];
-  if (!ids?.length) {
-    if (s.selected) notice(`波形信号暂无源码映射：${pathText(s.selected)}`);
-    return;
-  }
-  if (ids.length !== 1) {
-    notice("该波形对应多个源码符号，请在实例树选择上下文。");
-    return;
-  }
+  if (!s.selected) return;
   const navAt = navigation;
+  const selected = s.selected;
   perform(async () => {
-    const symbol = await rpc<SymbolInfo>(manifest, "symbol", { id: ids[0] });
+    const symbol = await waveSymbol(selected);
     if (symbol && navAt === navigation) await selectSymbol(symbol, true);
   });
 };
@@ -1295,9 +1453,7 @@ editor.onMouseDown((e) => {
       }
       let found: SymbolInfo[];
       if (marked?.symbol) {
-        const symbol = await rpc<SymbolInfo | null>(manifest, "symbol", {
-          id: marked.symbol,
-        });
+        const symbol = await symbolById(marked.symbol);
         found = symbol ? [symbol] : [];
       } else {
         found = await rpc<SymbolInfo[]>(manifest, "resolve", {
@@ -1332,6 +1488,7 @@ editor.onMouseDown((e) => {
 editor.addAction({
   id: "yard.trace-driver",
   label: "追踪到第一个 Driver",
+  keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.KeyD],
   contextMenuGroupId: "navigation",
   contextMenuOrder: 1,
   run: () => perform(() => startTraceNavigation("drivers")),
@@ -1339,6 +1496,7 @@ editor.addAction({
 editor.addAction({
   id: "yard.trace-load",
   label: "追踪到第一个 Load",
+  keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.KeyL],
   contextMenuGroupId: "navigation",
   contextMenuOrder: 2,
   run: () => perform(() => startTraceNavigation("loads")),
@@ -1346,9 +1504,30 @@ editor.addAction({
 editor.addAction({
   id: "yard.add-wave",
   label: "加入当前实例的波形",
+  keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.KeyW],
   contextMenuGroupId: "navigation",
   contextMenuOrder: 3,
   run: () => perform(addWave),
+});
+editor.addAction({
+  id: "yard.parent-connection",
+  label: "上层连接 / 例化位置",
+  keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.KeyU],
+  contextMenuGroupId: "navigation",
+  contextMenuOrder: 4,
+  run: () => $("parent-connection").click(),
+});
+editor.addAction({
+  id: "yard.back",
+  label: "导航后退",
+  keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.LeftArrow],
+  run: () => $("back").click(),
+});
+editor.addAction({
+  id: "yard.forward",
+  label: "导航前进",
+  keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.RightArrow],
+  run: () => $("forward").click(),
 });
 $("open").onclick = () => perform(() => openProject());
 $("rebuild").onclick = () => perform(() => openProject(true));
@@ -1464,7 +1643,11 @@ $("search").oninput = () => {
     () =>
       perform(async () => {
         if (!project) return;
-        const query = $<HTMLInputElement>("search").value;
+        const query = $<HTMLInputElement>("search").value.trim();
+        if (query && $<HTMLSelectElement>("search-mode").value === "signal") {
+          await showSignalSearch(query, 0);
+          return;
+        }
         const results = await rpc<Instance[]>(
           manifest,
           query ? "search" : "children",
@@ -1476,6 +1659,146 @@ $("search").oninput = () => {
     200,
   );
 };
+$("search-mode").onchange = () => {
+  $<HTMLInputElement>("search").placeholder =
+    $<HTMLSelectElement>("search-mode").value === "signal"
+      ? "全设计搜索信号… (count, tb.u0.cnt*, *.data?)"
+      : "搜索实例路径… (tb.u0, *fifo*)";
+  $("search").dispatchEvent(new Event("input"));
+};
+async function showSignalSearch(query: string, offset: number) {
+  const result = await rpc<Page<SymbolInfo>>(manifest, "signal_search", {
+    query,
+    offset,
+    limit: 200,
+  });
+  if ($<HTMLInputElement>("search").value.trim() !== query) return;
+  remember(result.items);
+  const tree = $("tree");
+  if (!offset) tree.replaceChildren();
+  tree.querySelector(":scope > .load-more")?.remove();
+  if (!offset) {
+    const title = document.createElement("div");
+    title.className = "search-summary";
+    title.textContent = `信号 · ${result.total}${result.truncated ? "+" : ""} 个匹配`;
+    tree.append(title);
+  }
+  for (const item of result.items) {
+    const row = button(
+      "",
+      () => perform(() => selectSymbol(item, true)),
+      "signal-hit",
+    );
+    row.title = pathText(item.path);
+    const status = document.createElement("i");
+    status.className =
+      bindingOf(item)?.state === "matched" ? "bound" : "unbound";
+    const name = document.createElement("span");
+    name.textContent = item.name;
+    const scope = document.createElement("small");
+    scope.textContent = `${pathText(item.path.slice(0, -1))} · ${item.definition ?? ""}`;
+    row.append(status, name, scope);
+    tree.append(row);
+  }
+  if (result.nextOffset !== null)
+    tree.append(
+      button(
+        `继续加载（剩余 ${result.total - result.nextOffset}）`,
+        () => perform(() => showSignalSearch(query, result.nextOffset!)),
+        "load-more",
+      ),
+    );
+}
+let filterTimer: ReturnType<typeof setTimeout>;
+$("symbol-filter").oninput = () => {
+  clearTimeout(filterTimer);
+  filterTimer = setTimeout(() => {
+    symbolFilter = $<HTMLInputElement>("symbol-filter").value.trim();
+    perform(reloadSymbols);
+  }, 150);
+};
+$("ports-only").onclick = () => {
+  portsOnly = !portsOnly;
+  $("ports-only").setAttribute("aria-pressed", String(portsOnly));
+  $("ports-only").classList.toggle("active", portsOnly);
+  perform(reloadSymbols);
+};
+$("add-visible").onclick = () =>
+  perform(() =>
+    addWaves(
+      symbols,
+      sourceContextInstance ? pathText(sourceContextInstance.path) : "实例",
+    ),
+  );
+$("trace-add-waves").onclick = () =>
+  perform(async () => {
+    if (!lastTrace) return;
+    await addWaves(
+      Object.values(lastTrace.symbols) as SymbolInfo[],
+      `${lastTrace.direction} 追踪`,
+    );
+  });
+const symbolDetails = new Map<string, SymbolInfo>();
+async function symbolById(id: string) {
+  const symbol = await rpc<SymbolInfo | null>(manifest, "symbol", { id });
+  if (symbol) {
+    symbolDetails.set(id, symbol);
+    remember([symbol]);
+  }
+  return symbol;
+}
+// Hover: declaration facts and waveform binding without leaving the code.
+monaco.languages.registerHoverProvider("systemverilog", {
+  provideHover: async (model, position) => {
+    if (model !== editor.getModel()) return null;
+    const span = visibleTrackableSpans.find(
+      (item) =>
+        item.line === position.lineNumber &&
+        item.column <= position.column &&
+        position.column < item.endColumn,
+    );
+    if (!span) return null;
+    const range = new monaco.Range(
+      span.line,
+      span.column,
+      span.endLine,
+      span.endColumn,
+    );
+    if (span.kind === "instance")
+      return {
+        range,
+        contents: [
+          { value: `**${span.name}** : \`${span.definition ?? ""}\`` },
+          { value: "单击进入该实例" },
+        ],
+      };
+    const symbol =
+      symbolDetails.get(span.symbol!) ?? (await symbolById(span.symbol!));
+    if (!symbol) return null;
+    const binding = bindingOf(symbol);
+    const states: Record<string, string> = {
+      matched: "✓ 已匹配波形",
+      ambiguous: "⚠ 波形匹配有歧义",
+      unmapped: "– 没有对应波形",
+      width_mismatch: "⚠ 位宽不一致",
+    };
+    const direction =
+      symbol.direction === "NONE" ? "" : `${symbol.direction.toLowerCase()} `;
+    return {
+      range,
+      contents: [
+        {
+          value: `\`${direction}${symbol.dtype || "logic"}\` **${symbol.name}** · ${symbol.width ?? "?"} bit`,
+        },
+        { value: `\`${pathText(symbol.path)}\`` },
+        {
+          value: `${span.access === "DECL" ? "声明" : span.access} · 声明于 L${symbol.location?.line ?? "?"} · ${binding ? (states[binding.state] ?? binding.state) : "未加载波形"}`,
+        },
+        { value: "单击选中 · 双击跳到 Driver · Alt+W 加入波形" },
+      ],
+    };
+  },
+});
 $("save").onclick = () =>
   perform(async () => {
     if (!project) return;
@@ -1513,10 +1836,12 @@ Object.defineProperty(window, "yard", {
     currentSymbol,
     currentFile,
     snapshot,
-    bindings,
+    bindings: bindingSummary,
+    bindingCache,
     waveIdentity,
     editor,
     activeJob: activeJob?.id ?? null,
+    pending: pendingWork,
   }),
 });
 const queryManifest = new URLSearchParams(location.search).get("project");
