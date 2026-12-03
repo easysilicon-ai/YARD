@@ -9,7 +9,7 @@
 [![Version](https://img.shields.io/badge/version-0.2.0-235b62?style=flat-square)](package.json)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Web-1f6feb?style=flat-square)](#平台与依赖矩阵)
 [![Waveforms](https://img.shields.io/badge/waveforms-FST%20%7C%20VCD%20%7C%20GHW-7c3aed?style=flat-square)](#波形格式支持)
-[![Verilator](https://img.shields.io/badge/Verilator-5.050%2B%20%7C%20YVS-0e8a16?style=flat-square)](#生成设计索引designsqlite)
+[![Verilator](https://img.shields.io/badge/Verilator-5.050%2B%20%7C%20YAS-0e8a16?style=flat-square)](#生成设计索引designsqlite)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square&logo=typescript&logoColor=white)](src/main.ts)
 [![Tauri](https://img.shields.io/badge/Tauri-v2-24c8db?style=flat-square&logo=tauri&logoColor=black)](src-tauri/tauri.conf.json)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20标准库-3776ab?style=flat-square&logo=python&logoColor=white)](scripts/yard.py)
@@ -32,7 +32,7 @@
 - **真实 Elaborated 语义层级** — 严格区分展开后的设计实例（含参数化模块、`generate` 块、实例数组）与波形 dump scopes，支持 SoC 规模的服务端分页浏览。
 - **Verdi 风格源码 ↔ 波形双向导航** — 单击源码信号自动按当前实例语义高亮全部引用并聚焦 Surfer 对应波形行；**在源码中双击信号，或在波形跳变沿双击信号行**，直接跳转到第一个静态 Driver（`Driver 1/N`）并自动吸附游标到最近边沿。
 - **跨端口静态追踪** — `Driver` / `Loads` 自动穿透连续模块端口边界，支持 `↑上层`（`Alt+U`）回溯父实例连接或例化点、保留 `if`/`case`/时钟/复位控制依赖，并支持函数/task 调用与定义往返跳转。
-- **离线免 Verilator 查看（构建与调试解耦）** — 在仿真机或 CI 上使用官方 Verilator（≥ 5.050）或 YVS 生成一次 `design.sqlite`，之后可在**没有 Verilator 甚至没有原始 RTL 文件**的任意机器上直接打开 `.sqlite` + `.fst`/`.vcd` 完整调试。
+- **离线免 Verilator 查看（构建与调试解耦）** — 在仿真机或 CI 上使用官方 Verilator（≥ 5.050）或 YASimulator（简称 YAS）生成一次 `design.sqlite`，之后可在**没有 Verilator 甚至没有原始 RTL 文件**的任意机器上直接打开 `.sqlite` + `.fst`/`.vcd` 完整调试。
 - **Web + 原生桌面双形态** — 支持轻量级 Server + 浏览器模式（配合 SSH 端口转发即可在本地直接调试远端 Linux 服务器上的设计），也支持打包为 Tauri v2 独立桌面应用（macOS `.app`/`.dmg`、Linux `.deb`/AppImage）。
 - **可验证与可复现** — SQLite 内嵌构建时源码快照，Yard 仿真生成的 FST 通过 `.fst.yard.json` 校验构建身份与波形哈希，会话完整保存任意精度整数游标与视口状态。
 
@@ -41,7 +41,7 @@
 ```mermaid
 flowchart LR
   subgraph Build["构建侧（仿真机 / CI）"]
-    RTL["SystemVerilog / Filelists"] --> VER["Verilator 5.050+ / YVS<br/>--json-only --debug-exit-elab"]
+    RTL["SystemVerilog / Filelists"] --> VER["Verilator 5.050+ / YAS<br/>--json-only --debug-exit-elab"]
     VER --> PY["scripts/yard.py"]
     PY --> DB[("design.sqlite<br/>层级 · 符号 · 静态追踪 · 源码快照")]
     VER -. "--simulate" .-> WAVE["wave.fst / wave.vcd"]
@@ -100,7 +100,7 @@ Linux/macOS 桌面打包系统依赖见 [packaging/README.md](packaging/README.m
 | --- | --- | --- | --- |
 | **浏览器端**（连接本地或远端 Server） | Chrome / Firefox | Safari / Chrome / Firefox | Chrome / Edge / Firefox |
 | **Server + Web（离线查看 `.sqlite`）** | Node 22+、Python 3.10+（纯标准库） | Node 22+、Python 3.10+（纯标准库） | WSL2（同 Linux） |
-| **构建设计索引（`design.sqlite`）** | + Verilator ≥ 5.050（或 YVS） | + Verilator ≥ 5.050（或 YVS） | WSL2 + Verilator ≥ 5.050 |
+| **构建设计索引（`design.sqlite`）** | + Verilator ≥ 5.050（或 YAS） | + Verilator ≥ 5.050（或 YAS） | WSL2 + Verilator ≥ 5.050 |
 | **内置 FST 仿真（`--simulate`）** | + `g++`/`clang++`、`make`、`liblz4-dev`、`zlib1g-dev` | + Xcode CLT、`lz4`、`zlib` | WSL2 |
 | **编译 Tauri 原生桌面版** | + `libwebkit2gtk-4.1-dev`、`libappindicator3-dev`、`librsvg2-dev`、`patchelf`、`pkg-config` | + Xcode CLT | 暂未打包 |
 
@@ -117,7 +117,7 @@ python3 scripts/yard.py build examples/demo/yard.json --simulate  # 索引 + 编
 python3 scripts/yard.py info  examples/demo/yard.json             # 查看索引元信息
 ```
 
-**官方 Verilator 与 YVS 兼容性**：索引流程全部使用上游官方 Verilator 参数（`--json-only --debug-exit-elab --no-json-edit-nums --no-json-ids` 与 `-E`）。**官方 Verilator ≥ 5.050**（含上游 commit `bd87dfc57`）即可直接生成 `design.sqlite`；仅当设计本身使用了 **YVS** 扩展的 SV/UVM 特性时才需要用 YVS 生成，两者产出的 `design.sqlite` 格式完全一致。
+**官方 Verilator 与 YASimulator (YAS) 兼容性**：索引流程全部使用上游官方 Verilator 参数（`--json-only --debug-exit-elab --no-json-edit-nums --no-json-ids` 与 `-E`）。**官方 Verilator ≥ 5.050**（含上游 commit `bd87dfc57`）即可直接生成 `design.sqlite`；仅当设计本身使用了 **YASimulator (YAS)** 扩展的 SV/UVM 特性时才需要用 YAS 生成，两者产出的 `design.sqlite` 格式完全一致。
 
 ## 项目配置（`yard.json`）
 
@@ -140,7 +140,7 @@ python3 scripts/yard.py info  examples/demo/yard.json             # 查看索引
 }
 ```
 
-- `verilator`：Verilator 路径（相对工程根目录或绝对路径）；若本机路径不存在，自动依次回退到 `YARD_VERILATOR`、`VERILATOR_BIN`、同级 `yvs/bin/verilator` 和 `PATH`（若仍不存在但已有 `design.sqlite`，自动降级为离线只读打开）。
+- `verilator`：Verilator 路径（相对工程根目录或绝对路径）；若本机路径不存在，自动依次回退到 `YARD_VERILATOR`、`VERILATOR_BIN`、同级 `YASimulator/bin/verilator`（`yas/bin/verilator`）和 `PATH`（若仍不存在但已有 `design.sqlite`，自动降级为离线只读打开）。
 - `flags`：只填语言、时序和 trace 选项，输出模式与 `--Mdir` 由 Yard 统一管理；命令通过参数数组执行，不拼入 shell。
 - `cache`：可选缓存目录，默认位于 manifest 旁的 `.yard`。
 - `simulation.harness` / `simulation.args`：可选自定义 C++ harness；未指定时使用 Verilator `--binary`。

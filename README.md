@@ -9,7 +9,7 @@
 [![Version](https://img.shields.io/badge/version-0.2.0-235b62?style=flat-square)](package.json)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Web-1f6feb?style=flat-square)](#platform--dependencies)
 [![Waveforms](https://img.shields.io/badge/waveforms-FST%20%7C%20VCD%20%7C%20GHW-7c3aed?style=flat-square)](#waveform-support)
-[![Verilator](https://img.shields.io/badge/Verilator-5.050%2B%20%7C%20YVS-0e8a16?style=flat-square)](#building-the-design-index)
+[![Verilator](https://img.shields.io/badge/Verilator-5.050%2B%20%7C%20YAS-0e8a16?style=flat-square)](#building-the-design-index)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square&logo=typescript&logoColor=white)](src/main.ts)
 [![Tauri](https://img.shields.io/badge/Tauri-v2-24c8db?style=flat-square&logo=tauri&logoColor=black)](src-tauri/tauri.conf.json)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20stdlib-3776ab?style=flat-square&logo=python&logoColor=white)](scripts/yard.py)
@@ -32,7 +32,7 @@
 - **Elaborated Semantic Hierarchy** — Real elaborated instances (including parameterized modules, `generate` blocks, and instance arrays) separated cleanly from dumped waveform scopes, with server-side pagination for SoC-scale designs.
 - **Verdi-Style Source ↔ Waveform Navigation** — Click a signal in source to highlight all semantic references in the active instance and focus it in Surfer; **double-click a signal in source or on a waveform edge** to jump directly to its first static driver (`Driver 1/N`) with edge-snapped cursor alignment.
 - **Cross-Port Static Tracing** — Transparently trace `Driver` / `Loads` across module port boundaries, step up parent connections (`Alt+U`), inspect control dependencies (`if`/`case`/clock/reset), and jump between static function/task calls and definitions.
-- **Decoupled Offline Viewing (No Verilator Required at Debug Time)** — Build `design.sqlite` once on your simulation or CI server (with official Verilator ≥ 5.050 or YVS), then open the standalone `.sqlite` + `.fst`/`.vcd` directly on any machine with zero simulator dependency.
+- **Decoupled Offline Viewing (No Verilator Required at Debug Time)** — Build `design.sqlite` once on your simulation or CI server (with official Verilator ≥ 5.050 or YASimulator / YAS), then open the standalone `.sqlite` + `.fst`/`.vcd` directly on any machine with zero simulator dependency.
 - **Web + Native Desktop** — Run locally as a lightweight Server + Browser workbench (great over SSH port forwarding from remote Linux EDA boxes) or package as a standalone Tauri v2 desktop app (macOS `.app`/`.dmg`, Linux `.deb`/AppImage).
 - **Verifiable & Reproducible** — Stores source snapshots inside SQLite, verifies Yard-generated FST provenance via build/wave hashes (`.fst.yard.json`), and saves exact arbitrary-precision cursor/session state.
 
@@ -41,7 +41,7 @@
 ```mermaid
 flowchart LR
   subgraph Build["Build Side (Simulation / CI Host)"]
-    RTL["SystemVerilog / Filelists"] --> VER["Verilator 5.050+ / YVS<br/>--json-only --debug-exit-elab"]
+    RTL["SystemVerilog / Filelists"] --> VER["Verilator 5.050+ / YAS<br/>--json-only --debug-exit-elab"]
     VER --> PY["scripts/yard.py"]
     PY --> DB[("design.sqlite<br/>Hierarchy · Symbols · Trace · Snapshots")]
     VER -. "--simulate" .-> WAVE["wave.fst / wave.vcd"]
@@ -100,7 +100,7 @@ See [packaging/README.md](packaging/README.md) for Ubuntu/macOS desktop system d
 | --- | --- | --- | --- |
 | **Browser Client** (connecting to local or remote server) | Chrome / Firefox | Safari / Chrome / Firefox | Chrome / Edge / Firefox |
 | **Server + Web (Offline `.sqlite` viewer)** | Node 22+, Python 3.10+ (stdlib) | Node 22+, Python 3.10+ (stdlib) | WSL2 (same as Linux) |
-| **Building Index (`design.sqlite`)** | + Verilator ≥ 5.050 (or YVS) | + Verilator ≥ 5.050 (or YVS) | WSL2 + Verilator ≥ 5.050 |
+| **Building Index (`design.sqlite`)** | + Verilator ≥ 5.050 (or YAS) | + Verilator ≥ 5.050 (or YAS) | WSL2 + Verilator ≥ 5.050 |
 | **Built-in FST Simulation (`--simulate`)** | + `g++`/`clang++`, `make`, `liblz4-dev`, `zlib1g-dev` | + Xcode CLT, `lz4`, `zlib` | WSL2 |
 | **Tauri Native Desktop Build** | + `libwebkit2gtk-4.1-dev`, `libappindicator3-dev`, `librsvg2-dev`, `patchelf`, `pkg-config` | + Xcode CLT | Not yet packaged |
 
@@ -117,7 +117,7 @@ python3 scripts/yard.py build examples/demo/yard.json --simulate  # Index + comp
 python3 scripts/yard.py info  examples/demo/yard.json             # Query index metadata
 ```
 
-**Verilator compatibility**: Yard uses upstream Verilator flags (`--json-only --debug-exit-elab --no-json-edit-nums --no-json-ids` and `-E`). Any recent official Verilator (≥ 5.050, containing upstream commit `bd87dfc57`) works out of the box; **YVS** is only needed if your RTL/testbench relies on YVS-specific SystemVerilog/UVM extensions.
+**Verilator compatibility**: Yard uses upstream Verilator flags (`--json-only --debug-exit-elab --no-json-edit-nums --no-json-ids` and `-E`). Any recent official Verilator (≥ 5.050, containing upstream commit `bd87dfc57`) works out of the box; **YASimulator (YAS)** is only needed if your RTL/testbench relies on YAS-specific SystemVerilog/UVM extensions.
 
 ## Project Manifest (`yard.json`)
 
@@ -140,7 +140,7 @@ Minimal example ([examples/demo/yard.json](examples/demo/yard.json)):
 }
 ```
 
-- `verilator`: Optional path to Verilator; if missing on the current machine, Yard falls back to `YARD_VERILATOR`, `VERILATOR_BIN`, sibling `yvs/bin/verilator`, or `PATH` (and falls back to offline read-only mode if `design.sqlite` already exists).
+- `verilator`: Optional path to Verilator; if missing on the current machine, Yard falls back to `YARD_VERILATOR`, `VERILATOR_BIN`, sibling `YASimulator/bin/verilator` (`yas/bin/verilator`), or `PATH` (and falls back to offline read-only mode if `design.sqlite` already exists).
 - `flags`: Language, timing, and trace options only; output modes and `--Mdir` are managed by Yard. Arguments are passed as exec arrays (never shell-interpolated).
 - `cache`: Optional cache directory (defaults to `.yard` beside the manifest).
 - `simulation.harness` / `simulation.args`: Optional custom C++ harness; otherwise uses Verilator `--binary`.

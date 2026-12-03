@@ -156,6 +156,8 @@ def resolve_verilator(configured, root):
                 return str(cand.resolve())
     for candidate in (
         APP.parent / 'verilator/bin/verilator',
+        APP.parent / 'YASimulator/bin/verilator',
+        APP.parent / 'yas/bin/verilator',
         APP.parent / 'yvs/bin/verilator',
     ):
         if _verilator_executable(candidate):
