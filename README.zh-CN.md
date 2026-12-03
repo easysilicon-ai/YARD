@@ -33,7 +33,8 @@
 - **Verdi 风格源码 ↔ 波形双向导航** — 单击源码信号自动按当前实例语义高亮全部引用并聚焦 Surfer 对应波形行；**在源码中双击信号，或在波形跳变沿双击信号行**，直接跳转到第一个静态 Driver（`Driver 1/N`）并自动吸附游标到最近边沿。
 - **跨端口静态追踪** — `Driver` / `Loads` 自动穿透连续模块端口边界，支持 `↑上层`（`Alt+U`）回溯父实例连接或例化点、保留 `if`/`case`/时钟/复位控制依赖，并支持函数/task 调用与定义往返跳转。
 - **离线免 Verilator 查看（构建与调试解耦）** — 在仿真机或 CI 上使用官方 Verilator（≥ 5.050）或 YASimulator（简称 YAS）生成一次 `design.sqlite`，之后可在**没有 Verilator 甚至没有原始 RTL 文件**的任意机器上直接打开 `.sqlite` + `.fst`/`.vcd` 完整调试。
-- **Web + 原生桌面双形态** — 支持轻量级 Server + 浏览器模式（配合 SSH 端口转发即可在本地直接调试远端 Linux 服务器上的设计），也支持打包为 Tauri v2 独立桌面应用（macOS `.app`/`.dmg`、Linux `.deb`/AppImage）。
+- **零安装远端调试（告别 X11 / VNC 卡顿）** — `design.sqlite`、源码快照与波形文件全部留在服务器端即可；工程师在**任意电脑和系统**（Windows / macOS / Linux）上通过 SSH 端口转发即可用本地浏览器直接打开完整工作台，本地零文件拷贝、零工具链安装、原生浏览器流畅渲染。
+- **Web + 原生桌面双形态** — 既可作为轻量 Server + 浏览器工作台运行，也可打包为 Tauri v2 独立桌面应用（macOS `.app`/`.dmg`、Linux `.deb`/AppImage）。
 - **可验证与可复现** — SQLite 内嵌构建时源码快照，Yard 仿真生成的 FST 通过 `.fst.yard.json` 校验构建身份与波形哈希，会话完整保存任意精度整数游标与视口状态。
 
 ## 架构概览
@@ -47,11 +48,10 @@ flowchart LR
     VER -. "--simulate" .-> WAVE["wave.fst / wave.vcd"]
   end
 
-  subgraph Debug["调试侧（Linux / macOS / 浏览器 — 无需 Verilator）"]
-    DB --> SRV["长驻 SQLite RPC<br/>（Web Dev Server 或 Tauri IPC）"]
-    SRV --> UI["Monaco 源码 + 层级树 + Trace 面板"]
-    WAVE --> SURFER["内嵌 Surfer WASM<br/>（FST / VCD / GHW）"]
-    UI <-->|"双向同步"| SURFER
+  subgraph Debug["调试侧 — Server + 任意浏览器（无需 Verilator · 无需 X11/VNC）"]
+    DB --> SRV["Yard Server / Tauri IPC<br/>（SQLite 与波形文件全留服务端）"]
+    WAVE --> SRV
+    SRV <-->|"HTTP / SSH 隧道<br/>（按需 RPC + 波形）"| UI["任意设备浏览器（本地零文件）<br/>Monaco 源码 + 层级树 + Surfer WASM"]
   end
 ```
 
@@ -68,9 +68,21 @@ npm run dev                 # 启动本地 Web 工作台：http://127.0.0.1:1420
 
 浏览器打开 **http://127.0.0.1:1420**，点击「打开/索引」（默认 `examples/demo/yard.json`），展开 `tb`，选择 `u0` 或 `u1`，选中 `count` 后点击「＋波形」。在 Surfer 波形区单击或双击信号行，会自动同步到对应实例与 Driver 源码位置。
 
-> **远端 Linux EDA 服务器用法**：在 Linux 服务器上运行 `npm run dev`，本地电脑通过 `ssh -L 1420:127.0.0.1:1420 user@eda-host` 转发端口，即可直接用本地 Chrome / Edge / Firefox / Safari 打开 `http://127.0.0.1:1420`，无需安装本地客户端或走 X11/VNC。
+### 2. 远端服务器调试（本地零文件 · 无需 X11/VNC）
 
-### 2. 离线免 Verilator 查看
+`design.sqlite`、`bindings.sqlite` 和 `.fst`/`.vcd` 波形文件**只需存在远端 Linux 服务器上**——本地电脑无需拷贝代码或波形、无需装 Verilator/Python/Node，也不用开 X11 或 VNC：
+
+```sh
+# 在存放 design.sqlite 和波形的 Linux 服务器上启动：
+npm run dev
+
+# 在任意本地电脑（Windows / macOS / Linux）建立 SSH 隧道：
+ssh -L 1420:127.0.0.1:1420 user@eda-host
+```
+
+随后直接用本地 Chrome / Edge / Firefox / Safari 打开 **http://127.0.0.1:1420** 即可流畅调试。Server 默认仅监听 `127.0.0.1`，所有查询与波形传输均走 SSH 加密隧道，不对外暴露端口。
+
+### 3. 离线免 Verilator 查看
 
 已有 `design.sqlite` 后，查看和调试不再依赖 Verilator、`yard.json` 或原始 RTL 目录：
 
@@ -78,7 +90,7 @@ npm run dev                 # 启动本地 Web 工作台：http://127.0.0.1:1420
 - 或在无 Verilator 的机器上直接打开 `yard.json`，Yard 会自动降级复用已有 `design.sqlite` 进入只读离线模式，并自动禁用「重新索引 / 编译仿真」按钮；
 - 同目录或 `run/` 下的 `.fst` / `.vcd` / `.ghw` 波形会自动发现，也可在波形栏手动填写任意本地波形路径加载。
 
-### 3. 原生桌面版（Tauri v2）
+### 4. 原生桌面版（Tauri v2）
 
 ```sh
 # 桌面开发模式

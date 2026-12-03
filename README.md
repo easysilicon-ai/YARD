@@ -33,7 +33,8 @@
 - **Verdi-Style Source ↔ Waveform Navigation** — Click a signal in source to highlight all semantic references in the active instance and focus it in Surfer; **double-click a signal in source or on a waveform edge** to jump directly to its first static driver (`Driver 1/N`) with edge-snapped cursor alignment.
 - **Cross-Port Static Tracing** — Transparently trace `Driver` / `Loads` across module port boundaries, step up parent connections (`Alt+U`), inspect control dependencies (`if`/`case`/clock/reset), and jump between static function/task calls and definitions.
 - **Decoupled Offline Viewing (No Verilator Required at Debug Time)** — Build `design.sqlite` once on your simulation or CI server (with official Verilator ≥ 5.050 or YASimulator / YAS), then open the standalone `.sqlite` + `.fst`/`.vcd` directly on any machine with zero simulator dependency.
-- **Web + Native Desktop** — Run locally as a lightweight Server + Browser workbench (great over SSH port forwarding from remote Linux EDA boxes) or package as a standalone Tauri v2 desktop app (macOS `.app`/`.dmg`, Linux `.deb`/AppImage).
+- **Zero-Install Remote Debugging (No X11 / No VNC)** — `design.sqlite`, source snapshots, and waveforms only need to exist on the server. Engineers can debug from **any laptop or OS** (macOS / Windows / Linux) in a local browser over SSH port forwarding — zero local files, zero local simulator/toolchain install, and smooth native browser rendering instead of laggy X11/VNC forwarding.
+- **Web + Native Desktop** — Run as a lightweight Server + Browser workbench or package as a standalone Tauri v2 desktop app (macOS `.app`/`.dmg`, Linux `.deb`/AppImage).
 - **Verifiable & Reproducible** — Stores source snapshots inside SQLite, verifies Yard-generated FST provenance via build/wave hashes (`.fst.yard.json`), and saves exact arbitrary-precision cursor/session state.
 
 ## Architecture
@@ -47,11 +48,10 @@ flowchart LR
     VER -. "--simulate" .-> WAVE["wave.fst / wave.vcd"]
   end
 
-  subgraph Debug["Debug Side (Any Linux / macOS / Web Host — No Verilator Needed)"]
-    DB --> SRV["Long-Lived SQLite RPC<br/>(Web Dev Server or Tauri IPC)"]
-    SRV --> UI["Monaco Source + Hierarchy + Trace"]
-    WAVE --> SURFER["Embedded Surfer WASM<br/>(FST / VCD / GHW)"]
-    UI <-->|"Bidirectional Sync"| SURFER
+  subgraph Debug["Debug Side — Server + Any Browser (No Verilator · No X11/VNC)"]
+    DB --> SRV["Yard Server / Tauri IPC<br/>(SQLite + Waveform Files Stay on Server)"]
+    WAVE --> SRV
+    SRV <-->|"HTTP / SSH Tunnel<br/>(On-Demand RPC + Wave)"| UI["Any Browser Anywhere (Zero Local Files)<br/>Monaco Source + Hierarchy + Surfer WASM"]
   end
 ```
 
@@ -68,9 +68,21 @@ npm run dev                 # Starts local web workbench on http://127.0.0.1:142
 
 Open **http://127.0.0.1:1420**, click **Open / Index** (`examples/demo/yard.json`), expand `tb`, select `u0` or `u1`, click `count`, and click **+Wave**. Clicking or double-clicking a waveform row in Surfer syncs back to the exact instance and driver in source.
 
-> **Remote Linux EDA Server Workflow**: Run `npm run dev` on your Linux workstation and forward port `1420` to your laptop (`ssh -L 1420:127.0.0.1:1420 user@eda-host`), then open `http://127.0.0.1:1420` locally in Chrome, Edge, Firefox, or Safari.
+### 2. Remote Server Debugging (Zero Local Files · No X11/VNC)
 
-### 2. Offline / Verilator-Free Viewing
+All design data (`design.sqlite`, `bindings.sqlite`, and `.fst`/`.vcd` waveforms) stays on your Linux EDA server — your local laptop needs **no RTL checkout, no database copy, no Verilator, and no X11/VNC server**:
+
+```sh
+# On the Linux EDA server (where design.sqlite & waveforms live):
+npm run dev
+
+# On any local laptop (macOS / Windows / Linux):
+ssh -L 1420:127.0.0.1:1420 user@eda-host
+```
+
+Then open **http://127.0.0.1:1420** in your local Chrome, Edge, Firefox, or Safari. Because the server binds `127.0.0.1` by default, all RPC and waveform traffic stays encrypted inside SSH with zero exposed ports.
+
+### 3. Offline / Verilator-Free Viewing
 
 Once `design.sqlite` has been generated, you do **not** need Verilator, `yard.json`, or even the original RTL files to inspect the design and waveforms:
 
@@ -78,7 +90,7 @@ Once `design.sqlite` has been generated, you do **not** need Verilator, `yard.js
 - Or open an existing `yard.json` on a machine without Verilator — Yard automatically falls back to read-only offline mode using the existing `design.sqlite` and disables rebuild/simulation controls.
 - Sibling `.fst` / `.vcd` / `.ghw` waveforms are auto-discovered, or any local waveform path can be loaded from the waveform bar.
 
-### 3. Native Desktop App (Tauri v2)
+### 4. Native Desktop App (Tauri v2)
 
 ```sh
 # Desktop development mode
