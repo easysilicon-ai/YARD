@@ -7,7 +7,10 @@ manifest. Approximate AST columns are anchored back to exact source tokens.
 from __future__ import annotations
 import argparse
 from contextlib import contextmanager, closing
-import fcntl
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 import hashlib
 import json
 import os
@@ -120,29 +123,108 @@ def walk(node):
 def children(node):
     return [v for v in node.values() if isinstance(v, (dict, list))]
 
+def resolve_project_path(root, raw):
+    expanded = raw.replace('${YARD_ROOT}', str(APP)).replace('$YARD_ROOT', str(APP))
+    expanded = os.path.expandvars(expanded)
+    path = (Path(root) / expanded).resolve()
+    if not path.exists() and APP.name != 'yard':
+        lower_root = (APP.parent / 'yard').resolve()
+        try:
+            rel = path.relative_to(lower_root)
+            path = (APP / rel).resolve()
+        except ValueError:
+            pass
+    return path
+
+def _verilator_executable(path):
+    if not path:
+        return False
+    p = Path(path)
+    return p.is_file() and os.access(p, os.X_OK)
+
+def resolve_verilator(configured, root):
+    requested = Path(os.path.expandvars(configured or str(APP.parent / 'verilator/bin/verilator')))
+    if not requested.is_absolute():
+        requested = root / requested
+    if _verilator_executable(requested):
+        return str(requested.resolve())
+    for env_key in ('YARD_VERILATOR', 'VERILATOR_BIN'):
+        env_val = os.environ.get(env_key)
+        if env_val:
+            cand = Path(os.path.expandvars(env_val))
+            if _verilator_executable(cand):
+                return str(cand.resolve())
+    for candidate in (
+        APP.parent / 'verilator/bin/verilator',
+        APP.parent / 'yvs/bin/verilator',
+    ):
+        if _verilator_executable(candidate):
+            return str(candidate.resolve())
+    found = shutil.which('verilator')
+    if found:
+        return str(Path(found).resolve())
+    return str(requested.resolve())
+
+def _discover_waveform(cache_dir):
+    for folder in (cache_dir / 'run', cache_dir):
+        if not folder.is_dir():
+            continue
+        for ext in ('*.fst', '*.vcd', '*.ghw'):
+            found = sorted(folder.glob(ext))
+            if found:
+                return str(found[0].resolve())
+    return None
+
 def manifest(path):
     p = Path(path).expanduser().resolve()
+    if p.is_dir() and (p / 'design.sqlite').is_file():
+        p = p / 'design.sqlite'
+    if p.suffix.lower() in ('.sqlite', '.db') and p.is_file():
+        cache_dir = p.parent
+        top_name = None
+        try:
+            with closing(sqlite3.connect(p)) as conn:
+                row = conn.execute('select name from instances where parent is null limit 1').fetchone()
+                if row:
+                    top_name = row[0]
+        except sqlite3.Error:
+            pass
+        return {
+            'schema': 1,
+            'manifest': str(p),
+            'root': str(cache_dir),
+            'cache': str(cache_dir),
+            'db': str(p),
+            'top': top_name or '',
+            'verilator': None,
+            'readonly': True,
+            'waveform': _discover_waveform(cache_dir),
+        }
     config = json.loads(p.read_text())
     if config.get('schema') != 1 or not config.get('top'):
         raise ValueError('Project requires schema: 1 and top')
     root = (p.parent / os.path.expandvars(config.get('root', '.'))).resolve()
-    tool = Path(os.path.expandvars(config.get('verilator', str(APP.parent / 'verilator/bin/verilator'))))
-    if not tool.is_absolute(): tool = root / tool
-    config.update(manifest=str(p), root=str(root), verilator=str(tool.resolve()))
+    config.update(
+        manifest=str(p),
+        root=str(root),
+        verilator=resolve_verilator(config.get('verilator'), root),
+        readonly=False,
+    )
     cache = Path(config.get('cache', str(p.parent / '.yard')))
     if not cache.is_absolute(): cache = p.parent / cache
     config['cache'] = str(cache.resolve())
+    config['db'] = str((cache / 'design.sqlite').resolve())
     return config
 
 _CONNECTIONS = {}
 
-def _open(path):
+def _open(path, query_only=False):
     """Reuse SQLite connections inside the long-lived serve process.
 
     A rebuild atomically replaces design.sqlite, so the cached handle is keyed
     by inode and mtime and reopened as soon as the file identity changes."""
     stat = path.stat()
-    identity = (stat.st_ino, stat.st_mtime_ns)
+    identity = (stat.st_ino, stat.st_mtime_ns, bool(query_only))
     cached = _CONNECTIONS.get(str(path))
     if cached and cached[1] == identity:
         return cached[0]
@@ -151,7 +233,8 @@ def _open(path):
         except sqlite3.Error: pass
     conn = sqlite3.connect(path, timeout=30)
     conn.row_factory = sqlite3.Row
-    conn.execute('pragma query_only=1') if path.name == 'design.sqlite' else None
+    if query_only:
+        conn.execute('pragma query_only=1')
     conn.execute('pragma cache_size=-65536')
     _CONNECTIONS[str(path)] = (conn, identity)
     return conn
@@ -164,9 +247,9 @@ def close_connections():
 
 @contextmanager
 def database(config):
-    p = Path(config['cache']) / 'design.sqlite'
+    p = Path(config.get('db') or (Path(config['cache']) / 'design.sqlite'))
     if not p.exists(): raise ValueError('Project has no index. Build the index first.')
-    conn = _open(p)
+    conn = _open(p, query_only=True)
     with conn: yield conn
 
 def get_meta(conn, key):
@@ -224,8 +307,41 @@ def compile_args(config):
         raise ValueError('flags must contain language/trace options, not output/build modes')
     return args
 
-def execute(args, root, logfile, timeout=300):
+def _append_env_path(env, key, entry):
+    cur = env.get(key, '')
+    parts = [p for p in cur.split(os.pathsep) if p]
+    if entry not in parts:
+        parts.append(entry)
+    env[key] = os.pathsep.join(parts)
+
+def _build_tool_env():
     env = dict(os.environ, LC_ALL='C', LANG='C')
+    # Fallback for Linux machines where lz4/zlib dev headers live in a local prefix (e.g. conda)
+    # rather than /usr/include.
+    if sys.platform.startswith('linux') and not (Path('/usr/include/lz4.h').exists() and Path('/usr/include/zlib.h').exists()):
+        prefixes = [
+            os.environ.get('CONDA_PREFIX'),
+            os.environ.get('_CONDA_ROOT'),
+            str(Path.home() / 'miniconda3'),
+            str(Path.home() / 'anaconda3'),
+            str(Path.home() / '.local'),
+        ]
+        for raw in prefixes:
+            if not raw:
+                continue
+            prefix = Path(raw)
+            inc = prefix / 'include'
+            lib = prefix / 'lib'
+            if (inc / 'lz4.h').exists() and lib.is_dir():
+                _append_env_path(env, 'CPLUS_INCLUDE_PATH', str(inc))
+                _append_env_path(env, 'C_INCLUDE_PATH', str(inc))
+                _append_env_path(env, 'LIBRARY_PATH', str(lib))
+                _append_env_path(env, 'LD_LIBRARY_PATH', str(lib))
+                break
+    return env
+
+def execute(args, root, logfile, timeout=300):
+    env = _build_tool_env()
     start = time.monotonic()
     with open(logfile, 'w') as out:
         result = subprocess.run(args, cwd=root, env=env, stdout=out, stderr=subprocess.STDOUT, timeout=timeout)
@@ -235,10 +351,27 @@ def execute(args, root, logfile, timeout=300):
     return round(time.monotonic() - start, 4)
 
 def build(config, force=False, simulate=False):
+    dbpath = Path(config.get('db') or (Path(config['cache']) / 'design.sqlite'))
+    if config.get('readonly'):
+        if force or simulate:
+            raise ValueError('离线只读索引不支持重新索引或编译仿真，请打开 yard.json 项目配置')
+        progress('cache', 92, '打开离线设计索引（无需 Verilator）')
+        progress('complete', 100, '工程已就绪')
+        return project_info(config, cache_hit=True, offline=True)
+    tool = config.get('verilator')
+    if not _verilator_executable(tool):
+        if dbpath.exists() and not force and not simulate:
+            progress('cache', 92, '未检测到 Verilator，复用现有设计索引（只读模式）')
+            progress('complete', 100, '工程已就绪')
+            return project_info(config, cache_hit=True, offline=True)
+        raise RuntimeError(
+            f'未找到可执行的 Verilator：{tool}。首次建立索引或仿真需要 Verilator；若已有 design.sqlite，可直接打开该索引文件。'
+        )
     cache = Path(config['cache']); cache.mkdir(parents=True, exist_ok=True)
     progress('lock', 2, '等待工程构建锁', log=str(cache / 'index.log'))
     with open(cache / 'build.lock', 'a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        if fcntl is not None:
+            fcntl.flock(lock, fcntl.LOCK_EX)
         return build_locked(config, force, simulate)
 
 def build_locked(config, force=False, simulate=False):
@@ -283,7 +416,7 @@ def build_locked(config, force=False, simulate=False):
             ''')
             files = {}
             dependencies = [Path(config['manifest'])]
-            if config.get('simulation', {}).get('harness'): dependencies.append((Path(config['root']) / config['simulation']['harness']).resolve())
+            if config.get('simulation', {}).get('harness'): dependencies.append(resolve_project_path(config['root'], config['simulation']['harness']))
             dependencies += [(Path(config['root']) / os.path.expandvars(f)).resolve() for f in config.get('filelists', [])]
             # Early-exit dumps do not emit .meta.json; no-json-ids retains full paths.
             nodes = {}
@@ -495,7 +628,7 @@ def build_locked(config, force=False, simulate=False):
         obj = cache / 'sim'; obj.mkdir(exist_ok=True)
         simulation = config.get('simulation', {})
         harness = simulation.get('harness')
-        mode = ['--cc', '--exe', '--build', '--prefix', 'Vyard_model', str((Path(config['root']) / harness).resolve())] if harness else ['--binary']
+        mode = ['--cc', '--exe', '--build', '--prefix', 'Vyard_model', str(resolve_project_path(config['root'], harness))] if harness else ['--binary']
         args = [tool, *compile_args(config), *mode, '--trace-fst', '--trace-structs', '--Mdir', str(obj), '-j', '4']
         execute(args, config['root'], cache / 'compile.log', timeout=1200)
         progress('simulate', 90, '运行仿真', log=str(cache / 'simulation.log'))
@@ -509,22 +642,30 @@ def build_locked(config, force=False, simulate=False):
 def diagnostics(config):
     """Return actionable checks that can be rendered without parsing log prose."""
     cache = Path(config['cache'])
+    dbpath = Path(config.get('db') or (cache / 'design.sqlite'))
     checks = []
     def add(key, ok, summary, detail='', path=None, severity=None):
         checks.append({'key': key, 'ok': bool(ok), 'severity': severity or ('info' if ok else 'error'),
                        'summary': summary, 'detail': detail, 'path': str(path) if path else None})
     root = Path(config['root'])
     add('python', sys.version_info >= (3, 10), f'Python {platform.python_version()}', sys.executable)
-    tool = Path(config['verilator'])
-    version = ''
-    if tool.is_file() and os.access(tool, os.X_OK):
+    tool_raw = config.get('verilator')
+    tool = Path(tool_raw) if tool_raw else None
+    if config.get('readonly'):
+        add('verilator', True, '离线索引模式（不需要 Verilator）', '仅浏览索引与波形无需仿真器', dbpath, 'info')
+    elif tool and _verilator_executable(tool):
         try:
             version = subprocess.check_output(
                 [tool, '--version'], text=True, timeout=10,
                 env=dict(os.environ, LC_ALL='C', LANG='C'), stderr=subprocess.STDOUT).strip()
-        except Exception as exc: add('verilator', False, 'Verilator 无法执行', str(exc), tool)
-        else: add('verilator', True, version, '使用 manifest 指定的可执行文件', tool)
-    else: add('verilator', False, '未找到可执行的 Verilator', '检查 manifest.verilator', tool)
+        except Exception as exc:
+            sev = 'warning' if dbpath.exists() else 'error'
+            add('verilator', dbpath.exists(), 'Verilator 无法执行（可继续使用现有索引）' if dbpath.exists() else 'Verilator 无法执行', str(exc), tool, sev)
+        else: add('verilator', True, version, '使用已解析的 Verilator 可执行文件', tool)
+    elif dbpath.exists():
+        add('verilator', True, '未检测到 Verilator（已复用现有设计索引）', '浏览源码、追踪与波形调试不受影响；仅重新索引/仿真需要 Verilator', tool, 'warning')
+    else:
+        add('verilator', False, '未找到可执行的 Verilator', '检查 manifest.verilator 或直接打开已有 design.sqlite', tool)
     add('root', root.is_dir(), '工程根目录可用' if root.is_dir() else '工程根目录不存在', path=root)
     try:
         cache.mkdir(parents=True, exist_ok=True)
@@ -532,12 +673,12 @@ def diagnostics(config):
         writable = True
     except OSError as exc:
         writable = False; write_error = str(exc)
-    add('cache', writable, '缓存目录可写' if writable else '缓存目录不可写', '' if writable else write_error, cache)
+    add('cache', writable or bool(config.get('readonly')), '缓存目录可写' if writable else '缓存目录只读', '' if writable else write_error, cache,
+        'warning' if (not writable and config.get('readonly')) else None)
     usage = shutil.disk_usage(cache if cache.exists() else cache.parent)
     enough = usage.free >= 2 * 1024**3
     add('disk', enough, f'可用磁盘 {usage.free / 1024**3:.1f} GiB', '建议至少保留 2 GiB', cache,
         'warning' if not enough else 'info')
-    dbpath = cache / 'design.sqlite'
     if dbpath.exists():
         try:
             with closing(sqlite3.connect(dbpath)) as conn:
@@ -547,7 +688,7 @@ def diagnostics(config):
     else: add('database', True, '尚未建立设计索引', '首次打开时自动创建', dbpath, 'info')
     wave = config.get('waveform')
     if wave:
-        path = (root / os.path.expandvars(wave)).resolve()
+        path = resolve_project_path(root, wave)
         add('waveform', path.is_file(), '波形文件可用' if path.is_file() else '波形文件尚不存在',
             '运行仿真或选择外部 FST/VCD/GHW' if not path.is_file() else f'{path.stat().st_size} bytes', path,
             'warning' if not path.is_file() else 'info')
@@ -555,14 +696,17 @@ def diagnostics(config):
     return {'ok': not any(c['severity'] == 'error' for c in checks), 'platform': platform.platform(),
             'checks': checks, 'logs': logs, 'manifest': config['manifest']}
 
-def project_info(config, cache_hit=False):
+def project_info(config, cache_hit=False, offline=False):
     with database(config) as conn:
         info = get_meta(conn, 'build')
+        info['manifest'] = config['manifest']
         info['cacheHit'] = cache_hit
+        info['offline'] = bool(offline or config.get('readonly'))
+        info['canRebuild'] = not config.get('readonly') and _verilator_executable(config.get('verilator'))
         info['sourceChanges'] = source_changes(conn)
         info['files'] = [dict(row) for row in conn.execute('select id,path from sources order by path')]
         wave = config.get('waveform')
-        info['waveform'] = str((Path(config['root']) / wave).resolve()) if wave else None
+        info['waveform'] = str(resolve_project_path(config['root'], wave)) if wave else None
         info['adapter'] = {'frozen': bool(getattr(sys, 'frozen', False)),
                            'executable': sys.executable}
         return info

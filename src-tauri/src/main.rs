@@ -81,7 +81,7 @@ fn main() {
         .on_page_load(|window, payload| {
             if std::env::var("YARD_SMOKE_REPORT").is_ok() { eprintln!("Yard page event {:?}: {}", payload.event(), payload.url()); }
             if payload.event() == tauri::webview::PageLoadEvent::Finished {
-                if let Some(project) = std::env::args().skip(1).find(|arg| arg.ends_with(".json")) {
+                if let Some(project) = std::env::args().skip(1).find(|arg| arg.ends_with(".json") || arg.ends_with(".sqlite") || arg.ends_with(".db")) {
                     let encoded = serde_json::to_string(&project).unwrap();
                     let script = format!("(() => {{ const timer = setInterval(() => {{ const input = document.getElementById('manifest'); if(input) {{ clearInterval(timer); input.value = {encoded}; document.getElementById('open').click(); }} }}, 100); }})()");
                     if let Err(error) = window.eval(&script) { eprintln!("Yard startup script: {error}"); }

@@ -90,12 +90,11 @@ monaco.languages.setMonarchTokensProvider("systemverilog", {
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 $("app").innerHTML =
-  `<header><div class="brand"><b>Y</b><strong>YARD</strong><span>HDL DEBUG WORKBENCH</span></div><span class="milestone">MVP · M0—M4</span><button id="diagnostics">环境诊断</button><button id="save">保存会话</button></header>
-<div class="projectbar"><label>项目</label><input id="manifest" aria-label="项目配置路径" value="examples/demo/yard.json"><button id="open" class="primary">打开 / 索引</button><button id="rebuild">重新索引</button><button id="simulate">编译并仿真</button><div id="job-progress" hidden><progress id="progress" max="100" value="0"></progress><span id="progress-text"></span><button id="cancel-job">取消</button></div></div>
-<div class="workspace"><aside><div class="panel-title">DESIGN HIERARCHY <span id="instance-count"></span></div><div class="search-row"><select id="search-mode" aria-label="搜索范围"><option value="instance">实例</option><option value="signal">信号</option></select><input id="search" placeholder="搜索实例路径… (tb.u0, *fifo*)" aria-label="搜索实例或信号"></div><div id="tree"></div><div class="panel-title symbols-title">INSTANCE SIGNALS <span id="symbol-count"></span></div><div class="symbol-tools"><input id="symbol-filter" placeholder="过滤信号 (* ?)" aria-label="过滤当前实例信号"><button id="ports-only" aria-pressed="false" title="只显示端口">端口</button><button id="add-visible" title="把列表中已匹配波形的信号全部加入波形">→波形</button></div><div id="symbols"></div></aside><div id="sidebar-resizer" class="pane-resizer vertical" role="separator" aria-label="调整层级窗格宽度" aria-orientation="vertical" tabindex="0" title="拖动调整层级窗格宽度；双击恢复默认"></div>
-<main><div class="sourcebar"><span id="context"><span>INSTANCE</span><strong id="instance-path">—</strong><span id="parameters"></span><select id="instance-options" aria-label="源码实例上下文" hidden></select></span><button id="back" title="后退">←</button><button id="forward" title="前进">→</button><select id="files" aria-label="源码文件"></select><button id="definition">定义</button><button id="parent-connection" disabled title="向上一级（Alt+U）：端口跳到实际连接，其他情况跳到当前实例的例化位置">↑ 上层连接</button><span class="source-trace-tools"><button id="trace-driver" disabled title="跳到第一个 Driver（Alt+D）；也可在源码中双击信号">Driver</button><button id="trace-load" disabled title="跳到第一个 Load（Alt+L）">Loads</button><button id="trace-previous" disabled aria-label="上一个追踪位置" title="上一个追踪位置">↑</button><button id="trace-next" disabled aria-label="下一个追踪位置" title="下一个追踪位置">↓</button><span id="trace-position"></span></span><button id="add-wave" class="primary compact" disabled title="加入波形（Alt+W）">＋波形</button></div><section id="source"><div id="editor"></div></section>
-<div id="source-resizer" class="pane-resizer horizontal" role="separator" aria-label="调整源码窗格高度" aria-orientation="horizontal" tabindex="0" title="拖动调整源码窗格高度；双击恢复默认"></div><section id="lower-pane"><div class="sheet-tabs"><button id="wave-tab" class="active">WAVEFORM <span id="wave-state">等待波形</span></button><button id="trace-tab">TRACE</button></div><div id="wave-sheet" class="sheet"><div class="wavebar"><input id="wave-path" aria-label="波形路径" placeholder="FST / VCD 路径"><button id="load-wave">加载 / 重载</button><input id="cursor" aria-label="时间 tick" placeholder="时间 tick"><button id="go-time">定位</button></div><div id="wave-container"></div></div><div id="trace-sheet" class="sheet" hidden><div id="inspector"><div class="trace-summary"><strong id="selected-symbol">选择源码或左侧信号</strong><span id="symbol-detail"></span><div class="trace-actions"><button id="drivers" disabled>展开 Drivers</button><button id="loads" disabled>展开 Loads</button><label>深度 <input id="trace-depth" type="number" min="1" max="32" value="6"></label><label><input id="trace-controls" type="checkbox" checked> 控制依赖</label><button id="trace-add-waves" disabled title="把追踪结果中已匹配的信号全部加入波形">全部加入波形</button></div></div><div class="trace-content"><div id="trace-results"></div><div class="trace-secondary"><div id="calls"></div><div id="references"></div></div></div></div></div></section></main></div>
-<footer><span id="project-status">NO PROJECT</span><span id="notice" role="status">打开项目，建立源码与波形的关联。</span><span id="time-status">时间单位随波形</span><span class="hint" title="源码：单击选中 · 双击 Driver · Alt+D/L/W/U · Alt+←/→ 历史&#10;波形：单击名称同步源码 · 双击波形边沿跳到该信号的 Driver">⌨ 快捷键</span><span>Verilator × Surfer</span></footer>
+  `<header class="topbar"><div class="brand" title="Yard · HDL Debug Workbench"><b>Y</b><strong>YARD</strong></div><input id="manifest" aria-label="项目配置路径" placeholder="yard.json 或 design.sqlite 路径" value="examples/demo/yard.json"><button id="open" class="primary">打开/索引</button><button id="rebuild">重新索引</button><button id="simulate">编译仿真</button><div id="job-progress" hidden><progress id="progress" max="100" value="0"></progress><span id="progress-text"></span><button id="cancel-job">取消</button></div><span class="topbar-sep" aria-hidden="true"></span><button id="diagnostics">诊断</button><button id="save">保存</button></header>
+<div class="workspace"><aside><div class="panel-title">HIERARCHY <span id="instance-count"></span></div><div class="search-row"><select id="search-mode" aria-label="搜索范围"><option value="instance">实例</option><option value="signal">信号</option></select><input id="search" placeholder="搜索实例… (tb.u0, *fifo*)" aria-label="搜索实例或信号"></div><div id="tree"></div><div id="sidebar-split-resizer" class="pane-resizer horizontal" role="separator" aria-label="调整层级与信号列表高度" aria-orientation="horizontal" tabindex="0" title="拖动调整层级与信号列表高度；双击恢复默认"></div><div class="panel-title symbols-title">SIGNALS <span id="symbol-count"></span></div><div class="symbol-tools"><input id="symbol-filter" placeholder="过滤信号 (* ?)" aria-label="过滤当前实例信号"><button id="ports-only" aria-pressed="false" title="只显示端口">端口</button><button id="add-visible" title="把列表中已匹配波形的信号全部加入波形">→波形</button></div><div id="symbols"></div></aside><div id="sidebar-resizer" class="pane-resizer vertical" role="separator" aria-label="调整层级窗格宽度" aria-orientation="vertical" tabindex="0" title="拖动调整层级窗格宽度；双击恢复默认"></div>
+<main><div class="sourcebar"><span id="context"><strong id="instance-path">—</strong><span id="parameters"></span><select id="instance-options" aria-label="源码实例上下文" hidden></select></span><button id="back" title="后退 (Alt+←)">←</button><button id="forward" title="前进 (Alt+→)">→</button><select id="files" aria-label="源码文件"></select><button id="definition">定义</button><button id="parent-connection" disabled title="向上一级（Alt+U）：端口跳到实际连接，其他情况跳到当前实例的例化位置">↑上层</button><span class="source-trace-tools"><button id="trace-driver" disabled title="跳到第一个 Driver（Alt+D）；也可在源码中双击信号">Driver</button><button id="trace-load" disabled title="跳到第一个 Load（Alt+L）">Loads</button><button id="trace-previous" disabled aria-label="上一个追踪位置" title="上一个追踪位置">↑</button><button id="trace-next" disabled aria-label="下一个追踪位置" title="下一个追踪位置">↓</button><span id="trace-position"></span></span><button id="add-wave" class="primary compact" disabled title="加入波形（Alt+W）">＋波形</button></div><section id="source"><div id="editor"></div></section>
+<div id="source-resizer" class="pane-resizer horizontal" role="separator" aria-label="调整源码窗格高度" aria-orientation="horizontal" tabindex="0" title="拖动调整源码窗格高度；双击恢复默认"></div><section id="lower-pane"><div class="sheet-tabs"><button id="wave-tab" class="active">WAVEFORM <span id="wave-state">等待波形</span></button><button id="trace-tab">TRACE</button><div id="wave-controls" class="wavebar"><input id="wave-path" aria-label="波形路径" placeholder="FST / VCD 路径"><button id="load-wave" title="加载 / 重载波形">重载</button><input id="cursor" aria-label="时间 tick" placeholder="tick"><button id="go-time">定位</button></div></div><div id="wave-sheet" class="sheet"><div id="wave-container"></div></div><div id="trace-sheet" class="sheet" hidden><div id="inspector"><div class="trace-summary"><strong id="selected-symbol">选择源码或左侧信号</strong><span id="symbol-detail"></span><div class="trace-actions"><button id="drivers" disabled>展开 Drivers</button><button id="loads" disabled>展开 Loads</button><label>深度 <input id="trace-depth" type="number" min="1" max="32" value="6"></label><label><input id="trace-controls" type="checkbox" checked> 控制依赖</label><button id="trace-add-waves" disabled title="把追踪结果中已匹配的信号全部加入波形">全部加入波形</button></div></div><div class="trace-content"><div id="trace-results"></div><div class="trace-secondary"><div id="calls"></div><div id="references"></div></div></div></div></div></section></main></div>
+<footer><span id="project-status">NO PROJECT</span><span id="notice" role="status">打开项目，建立源码与波形的关联。</span><span id="time-status">时间单位随波形</span><span class="hint" title="源码：单击选中 · 双击 Driver · Alt+D/L/W/U · Alt+←/→ 历史&#10;波形：单击名称同步源码 · 双击波形边沿跳到该信号的 Driver">⌨ 快捷键</span></footer>
 <dialog id="diagnostic-dialog"><form method="dialog"><div class="dialog-title"><strong>环境与工程诊断</strong><button aria-label="关闭">×</button></div><div id="diagnostic-platform"></div><div id="diagnostic-list"></div><div id="diagnostic-logs"></div></form></dialog>`;
 const editor = monaco.editor.create($("editor"), {
   value:
@@ -105,10 +104,13 @@ const editor = monaco.editor.create($("editor"), {
   readOnly: true,
   automaticLayout: true,
   minimap: { enabled: false },
+  glyphMargin: false,
+  lineNumbersMinChars: 3,
+  lineDecorationsWidth: 6,
   fontSize: 13,
-  lineHeight: 21,
+  lineHeight: 19,
   scrollBeyondLastLine: false,
-  padding: { top: 14 },
+  padding: { top: 4, bottom: 4 },
   renderLineHighlight: "all",
   wordWrap: "off",
 });
@@ -117,22 +119,42 @@ const trackableDecoration = editor.createDecorationsCollection();
 const selectedSymbolDecoration = editor.createDecorationsCollection();
 const waveform = new Waveform($("wave-container"));
 const paneLayoutKey = "yard:pane-layout:v1";
+const sidebarSplitKey = "yard:sidebar-split:v1";
 const workspace = document.querySelector<HTMLElement>(".workspace")!;
 const mainPane = document.querySelector<HTMLElement>("main")!;
 const sidebar = document.querySelector<HTMLElement>("aside")!;
+const treePane = $("tree");
 const sourcePane = $("source");
 const sidebarResizer = $("sidebar-resizer");
+const sidebarSplitResizer = $("sidebar-split-resizer");
 const sourceResizer = $("source-resizer");
-const minimumSidebarWidth = 180;
+const minimumSidebarWidth = 140;
 const minimumMainWidth = 520;
 const minimumSourceHeight = 120;
 const minimumLowerHeight = 140;
+const minimumTreeHeight = 72;
+const minimumSymbolsHeight = 96;
 type PaneLayout = { sidebarWidth?: number; sourceHeight?: number };
 let paneLayout: PaneLayout = {};
 try {
   paneLayout = JSON.parse(localStorage.getItem(paneLayoutKey) ?? "{}");
 } catch {
   paneLayout = {};
+}
+let sidebarTreeHeight: number | undefined;
+try {
+  const saved = Number(localStorage.getItem(sidebarSplitKey));
+  if (Number.isFinite(saved) && saved > 0) sidebarTreeHeight = saved;
+} catch {
+  sidebarTreeHeight = undefined;
+}
+function saveSidebarTreeHeight(height: number) {
+  sidebarTreeHeight = height;
+  try {
+    localStorage.setItem(sidebarSplitKey, String(height));
+  } catch {
+    // Resizing still works when persistent browser storage is unavailable.
+  }
 }
 function savePaneLayout() {
   try {
@@ -188,10 +210,67 @@ function setSourceHeight(height: number, persist = false) {
   }
   relayoutPanes();
 }
+function maximumTreeHeight() {
+  return Math.max(
+    minimumTreeHeight,
+    sidebar.getBoundingClientRect().bottom -
+      treePane.getBoundingClientRect().top -
+      sidebarSplitResizer.offsetHeight -
+      minimumSymbolsHeight,
+  );
+}
+function setTreeHeight(height: number, persist = false) {
+  const maximum = maximumTreeHeight();
+  const value = Math.round(
+    Math.min(maximum, Math.max(minimumTreeHeight, height)),
+  );
+  sidebar.style.setProperty("--tree-height", `${value}px`);
+  sidebarSplitResizer.setAttribute("aria-valuemin", String(minimumTreeHeight));
+  sidebarSplitResizer.setAttribute(
+    "aria-valuemax",
+    String(Math.round(maximum)),
+  );
+  sidebarSplitResizer.setAttribute("aria-valuenow", String(value));
+  if (persist) saveSidebarTreeHeight(value);
+}
 function finishPaneResize(className: string) {
   document.body.classList.remove(className, "resizing-panes");
   relayoutPanes(true);
 }
+sidebarSplitResizer.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  sidebarSplitResizer.setPointerCapture(event.pointerId);
+  document.body.classList.add("resizing-rows", "resizing-panes");
+  const move = (moveEvent: PointerEvent) => {
+    setTreeHeight(moveEvent.clientY - treePane.getBoundingClientRect().top);
+  };
+  const finish = () => {
+    sidebarSplitResizer.removeEventListener("pointermove", move);
+    sidebarSplitResizer.removeEventListener("pointerup", finish);
+    sidebarSplitResizer.removeEventListener("pointercancel", finish);
+    setTreeHeight(treePane.getBoundingClientRect().height, true);
+    finishPaneResize("resizing-rows");
+  };
+  sidebarSplitResizer.addEventListener("pointermove", move);
+  sidebarSplitResizer.addEventListener("pointerup", finish);
+  sidebarSplitResizer.addEventListener("pointercancel", finish);
+});
+sidebarSplitResizer.addEventListener("keydown", (event) => {
+  const delta =
+    event.key === "ArrowUp" ? -16 : event.key === "ArrowDown" ? 16 : 0;
+  if (!delta && event.key !== "Home" && event.key !== "End") return;
+  event.preventDefault();
+  const height =
+    event.key === "Home"
+      ? minimumTreeHeight
+      : event.key === "End"
+        ? maximumTreeHeight()
+        : treePane.getBoundingClientRect().height + delta;
+  setTreeHeight(height, true);
+});
+sidebarSplitResizer.ondblclick = () =>
+  setTreeHeight(sidebar.clientHeight * 0.42, true);
 sidebarResizer.addEventListener("pointerdown", (event) => {
   if (event.button !== 0) return;
   event.preventDefault();
@@ -259,7 +338,7 @@ sourceResizer.addEventListener("keydown", (event) => {
   relayoutPanes(true);
 });
 sidebarResizer.ondblclick = () =>
-  setSidebarWidth(innerWidth <= 1000 ? 225 : 270, true);
+  setSidebarWidth(innerWidth <= 1000 ? 195 : 230, true);
 sourceResizer.ondblclick = () =>
   setSourceHeight(
     (mainPane.clientHeight -
@@ -268,7 +347,8 @@ sourceResizer.ondblclick = () =>
     true,
   );
 requestAnimationFrame(() => {
-  setSidebarWidth(paneLayout.sidebarWidth ?? (innerWidth <= 1000 ? 225 : 270));
+  setSidebarWidth(paneLayout.sidebarWidth ?? (innerWidth <= 1000 ? 195 : 230));
+  setTreeHeight(sidebarTreeHeight ?? sidebar.clientHeight * 0.42);
   setSourceHeight(
     paneLayout.sourceHeight ??
       (mainPane.clientHeight -
@@ -279,6 +359,7 @@ requestAnimationFrame(() => {
 });
 window.addEventListener("resize", () => {
   setSidebarWidth(sidebar.getBoundingClientRect().width);
+  setTreeHeight(treePane.getBoundingClientRect().height);
   setSourceHeight(sourcePane.getBoundingClientRect().height);
   relayoutPanes(true);
 });
@@ -469,6 +550,7 @@ function showSelectedSymbol(symbol: SymbolInfo) {
 function selectSheet(sheet: "wave" | "trace") {
   $("wave-sheet").hidden = sheet !== "wave";
   $("trace-sheet").hidden = sheet !== "trace";
+  $("wave-controls").hidden = sheet !== "wave";
   $("wave-tab").classList.toggle("active", sheet === "wave");
   $("trace-tab").classList.toggle("active", sheet === "trace");
   if (sheet === "wave")
@@ -525,9 +607,19 @@ async function openProject(force = false, simulate = false) {
     history = [];
     historyIndex = -1;
     lastSourceClick = null;
+    const canRebuild = project.canRebuild !== false;
+    const rebuildBtn = $<HTMLButtonElement>("rebuild");
+    const simBtn = $<HTMLButtonElement>("simulate");
+    rebuildBtn.disabled = !canRebuild;
+    simBtn.disabled = !canRebuild;
+    const offlineTip = canRebuild
+      ? ""
+      : "当前为离线索引模式（无需 Verilator）；重建索引或仿真请打开 yard.json 并配置本地 Verilator";
+    rebuildBtn.title = offlineTip;
+    simBtn.title = offlineTip;
     $("instance-count").textContent = String(project.instanceCount);
     $("project-status").textContent =
-      `${project.name} · ${project.symbolCount} signals · ${project.cacheHit ? "索引缓存" : `${project.seconds}s`}`;
+      `${project.name} · ${project.symbolCount} signals · ${project.offline ? "离线索引" : project.cacheHit ? "索引缓存" : `${project.seconds}s`}`;
     const files = $<HTMLSelectElement>("files");
     files.replaceChildren();
     for (const file of project.files.filter((f) =>
@@ -544,7 +636,9 @@ async function openProject(force = false, simulate = false) {
     await selectInstance(project.root);
     $<HTMLInputElement>("wave-path").value = project.waveform ?? "";
     notice(
-      `${project.cacheHit ? "已复用索引" : "索引完成"} · ${project.tool}${project.sourceChanges.length ? " · 源码已变化，显示构建快照" : ""}`,
+      project.offline
+        ? `离线索引已打开（无需 Verilator） · ${project.tool}`
+        : `${project.cacheHit ? "已复用索引" : "索引完成"} · ${project.tool}${project.sourceChanges.length ? " · 源码已变化，显示构建快照" : ""}`,
     );
     const session = await rpc<any>(manifest, "session_load");
     if (session?.buildId === project.buildId) {
@@ -1327,8 +1421,21 @@ async function loadWave(session: any = null) {
         (await rpc<SymbolInfo | null>(manifest, "symbol", {
           id: currentSymbol.id,
         })) ?? currentSymbol;
-    $("time-status").textContent =
-      `timescale ${JSON.stringify(meta.timescale)}`;
+    const formatTimescale = (ts: any) => {
+      if (!ts || typeof ts !== "object") return String(ts ?? "—");
+      const units: Record<string, string> = {
+        FemtoSeconds: "fs",
+        PicoSeconds: "ps",
+        NanoSeconds: "ns",
+        MicroSeconds: "us",
+        MilliSeconds: "ms",
+        Seconds: "s",
+        None: "tick",
+      };
+      const u = units[ts.unit] ?? ts.unit ?? "";
+      return ts.multiplier ? `${ts.multiplier} ${u}`.trim() : u || "—";
+    };
+    $("time-status").textContent = `单位 ${formatTimescale(meta.timescale)}`;
     if (currentSymbol) await selectSymbol(currentSymbol);
     if (session?.waveHash === waveIdentity.hash) {
       for (const path of session.displayed ?? [])

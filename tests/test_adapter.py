@@ -209,4 +209,58 @@ class AdapterTests(unittest.TestCase):
                 process.terminate();process.wait(timeout=5)
             process.stdout.close()
 
+    def test_offline_standalone_sqlite_opens_without_verilator_or_manifest(self):
+        # Copy only design.sqlite to an isolated directory with no yard.json or RTL sources.
+        isolated = Path(tempfile.mkdtemp(prefix='yard-offline-'))
+        self.addCleanup(lambda: shutil.rmtree(isolated, ignore_errors=True))
+        copied_db = isolated / 'portable.sqlite'
+        shutil.copy(Path(self.config['cache']) / 'design.sqlite', copied_db)
+        wave = isolated / 'wave.fst'
+        wave.write_bytes(b'dummy wave fixture')
+
+        opened = yard.api({'manifest': str(copied_db), 'action': 'build'})
+        self.assertTrue(opened['offline'])
+        self.assertFalse(opened['canRebuild'])
+        self.assertTrue(opened['cacheHit'])
+        self.assertEqual(opened['manifest'], str(copied_db.resolve()))
+        self.assertEqual(opened['waveform'], str(wave.resolve()))
+
+        diag = yard.api({'manifest': str(copied_db), 'action': 'diagnostics'})
+        self.assertTrue(diag['ok'])
+        self.assertTrue(any(c['key'] == 'verilator' and c['ok'] for c in diag['checks']))
+
+        hits = yard.api({'manifest': str(copied_db), 'action': 'signal_search', 'query': 'tb.u0.count'})['items']
+        self.assertEqual(len(hits), 1)
+        count_sym = hits[0]
+        src = yard.api({'manifest': str(copied_db), 'action': 'source', 'id': count_sym['location']['file']})
+        self.assertIn('module counter', src['content'])
+
+        traced = yard.api({'manifest': str(copied_db), 'action': 'trace', 'id': count_sym['id'], 'direction': 'drivers'})
+        self.assertTrue(traced['edges'])
+
+        bound = yard.api({
+            'manifest': str(copied_db),
+            'action': 'bind',
+            'signals': [{'path': ['TOP', 'tb', 'u0', 'count'], 'width': 8}],
+            'store': True,
+            'waveHash': 'offline-h',
+        })
+        self.assertEqual(bound['summary']['matched'], 1)
+        self.assertEqual(yard.api({'manifest': str(copied_db), 'action': 'wave_lookup', 'path': ['TOP', 'tb', 'u0', 'count']}), [count_sym['id']])
+
+        with self.assertRaises(ValueError):
+            yard.api({'manifest': str(copied_db), 'action': 'build', 'force': True})
+
+    def test_manifest_falls_back_to_existing_index_when_verilator_missing(self):
+        cfg = dict(self.config, verilator=str(self.root / 'no-such-verilator'))
+        info = yard.build(cfg)
+        self.assertTrue(info['offline'])
+        self.assertFalse(info['canRebuild'])
+        self.assertTrue(info['cacheHit'])
+        diag = yard.diagnostics(cfg)
+        self.assertTrue(diag['ok'])
+        self.assertTrue(any(c['key'] == 'verilator' and c['severity'] == 'warning' for c in diag['checks']))
+        with self.assertRaises(RuntimeError):
+            yard.build(cfg, force=True)
+
 if __name__=='__main__':unittest.main()

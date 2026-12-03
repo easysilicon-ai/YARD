@@ -50,6 +50,8 @@ export interface Project {
   instanceCount: number;
   symbolCount: number;
   cacheHit: boolean;
+  offline?: boolean;
+  canRebuild?: boolean;
   seconds: number;
   diagnostics: string[];
   sourceChanges: { path: string }[];
