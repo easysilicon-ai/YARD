@@ -290,7 +290,8 @@ test("Verdi-style source navigation: double-click driver and step through loads"
   await page.locator("#trace-tab").click();
   await expect(page.locator("#trace-sheet")).toBeVisible();
   await expect(page.locator("#wave-sheet")).toBeHidden();
-  await expect(page.locator("#trace-results")).toContainText("静态 loads");
+  await expect(page.locator("#trace-results")).toContainText("查看可跳转位置");
+  await expect(page.locator(".trace-card")).toHaveCount(0);
   await page.locator("#trace-load").click();
   await expect
     .poll(() =>
@@ -298,6 +299,8 @@ test("Verdi-style source navigation: double-click driver and step through loads"
     )
     .toBe(20);
   await expect(page.locator("#trace-position")).toHaveText("Load 1/2");
+  await expect(page.locator(".trace-location")).toHaveCount(2);
+  await expect(page.locator(".trace-card")).toHaveCount(0);
   await expect(page.locator("#trace-next")).toBeEnabled();
   await page.locator("#trace-next").click();
   await expect
@@ -306,14 +309,83 @@ test("Verdi-style source navigation: double-click driver and step through loads"
     )
     .toBe(22);
   await expect(page.locator("#trace-position")).toHaveText("Load 2/2");
+  await expect(
+    page.locator(".trace-location[aria-current=true]"),
+  ).toContainText("L22");
   await page.locator("#trace-previous").click();
   await expect
     .poll(() =>
       page.evaluate(() => (window as any).yard.editor.getPosition().lineNumber),
     )
     .toBe(20);
+  await page.locator('[data-symbol="data"]').click();
+  await expect(page.locator("#trace-results")).toContainText("查看可跳转位置");
+  await expect(page.locator(".trace-location, .trace-card")).toHaveCount(0);
   await page.locator("#wave-tab").click();
   await expect(page.locator("#wave-sheet")).toBeVisible();
+});
+
+test("array Loads follows fixed subscripts and keeps possible dynamic reads", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .locator("#manifest")
+    .fill(resolve("examples/array_trace/yard.json"));
+  await page.locator("#open").click();
+  await expect(page.locator('[data-symbol="data"]')).toBeVisible();
+  await page.locator("#trace-tab").click();
+  async function clickSource(lineText: string, token: string, offset = 0) {
+    const point = await page.evaluate(
+      ({ lineText, token, offset }) => {
+        const editor = (window as any).yard.editor;
+        const model = editor.getModel();
+        const lineNumber =
+          model
+            .getLinesContent()
+            .findIndex((line: string) => line.includes(lineText)) + 1;
+        const column =
+          model.getLineContent(lineNumber).indexOf(token) + offset + 1;
+        const position = { lineNumber, column };
+        editor.revealPositionInCenter(position);
+        const point = editor.getScrolledVisiblePosition(position);
+        const rect = document.querySelector("#editor")!.getBoundingClientRect();
+        return { x: rect.x + point.left + 2, y: rect.y + point.top + 8 };
+      },
+      { lineText, token, offset },
+    );
+    await page.mouse.click(point.x, point.y);
+    await settle(page);
+  }
+
+  await clickSource("assign first", "data[7]", 5);
+  await expect(page.locator("#selected-symbol")).toHaveText("data[7]");
+  await page.locator("#trace-load").click();
+  const results = page.locator("#trace-results");
+  await expect(results).toContainText("data[7] · Load · 5 个位置");
+  await expect(results).toContainText("values[11]");
+  await expect(results).toContainText("动态下标，可能命中");
+  await expect(results).toContainText("assign whole = data");
+  await expect(results).not.toContainText("values[9];");
+
+  const reader = page.getByRole("button", { name: "dut", exact: true });
+  if (!(await reader.isVisible()))
+    await page.locator("#tree .expand").first().click();
+  await reader.click();
+  await expect(page.locator('[data-symbol="values"]')).toBeVisible();
+  await clickSource("assign dynamic_value", "values[9 + index]");
+  await expect(page.locator("#selected-symbol")).toHaveText("values");
+  await page.locator("#trace-load").click();
+  await expect(results).toContainText("values[9];");
+  await expect(results).toContainText("values[11]");
+
+  await page
+    .getByRole("button", { name: "array_trace_top", exact: true })
+    .click();
+  await page.locator('[data-symbol="data"]').click();
+  await page.locator("#trace-load").click();
+  await expect(results).toContainText("data · Load · 6 个位置");
+  await expect(results).toContainText("values[9];");
 });
 
 test("M4 progress, cancellation, diagnostics and hierarchy pagination", async ({

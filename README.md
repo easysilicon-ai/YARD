@@ -175,6 +175,7 @@ Minimal example ([examples/demo/yard.json](examples/demo/yard.json)):
 
 - **Source Selection & Hover**: Single-click highlights all semantic references in the active instance and syncs focus to Surfer; hover displays direction, data type, width, full hierarchical path, declaration line, and waveform binding state.
 - **Double-Click to Driver**: Double-clicking a signal in source or on a waveform edge jumps to its first static driver (ranking real assignments ahead of declaration initializers like `logic clk = 0;`) and snaps the cursor to the nearest transition edge.
+- **Array Loads**: Select `arr` or `arr[i]` to see loads across the array. Select a fixed unpacked element such as `arr[2]` to see only reads that can touch it, including whole-array reads and possible dynamic accesses.
 - **Design-Wide & Instance Search**: Switch the sidebar search bar to **Signal** mode for wildcard (`cnt*`, `*.data?`) or scoped (`tb.u0.cou*`) searches across the entire elaborated design; filter instance signals by pattern or ports-only and batch-add matched signals to waveforms.
 - **Shortcuts** (in source editor):
   - `Alt+D` — Jump to Driver · `Alt+L` — Jump to Loads · `Alt+W` — Add to Waveform

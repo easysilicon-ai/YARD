@@ -58,6 +58,15 @@ class TraceTests(unittest.TestCase):
         self.assertTrue(any(s['expression'].get('direction')=='INPUT' and 'CONCAT' in json.dumps(s['expression']) for s in drivers['statements'].values()))
         self.assertTrue(any('signal granularity' in ' '.join(s['boundaries']) for s in drivers['statements'].values()))
 
+        direct = self.trace(result, depth=32, direct=True)
+        writes = [direct['statements'][edge['statement']] for edge in direct['edges'] if edge['kind'] == 'data']
+        self.assertEqual({s['location']['line'] for s in writes}, {10, 11})
+        self.assertEqual({s['instance'] for s in writes}, {self.symbol('b', 'dout')['instance']})
+        self.assertNotIn(data['id'], direct['symbols'])
+        direct_loads = self.trace(data, direction='loads', depth=32, direct=True)
+        self.assertTrue(any(e['kind'] == 'data' for e in direct_loads['edges']))
+        self.assertNotIn(result['id'], direct_loads['symbols'])
+
     def test_parent_connection_returns_actual_signal_token(self):
         port = self.symbol('b', 'dout')
         connection = yard.api(dict(
@@ -141,5 +150,38 @@ class RealSPITraceTests(unittest.TestCase):
             self.assertIn(['apb_spi_master','u_spictrl','u_txreg','data_int'],[s['path'] for s in drivers['symbols'].values()])
             loads=yard.trace_query(db,data['id'],direction='loads',depth=20,budget=1000,controls=False)
             self.assertIn(output['id'],loads['symbols'])
+
+class ArrayLoadTests(unittest.TestCase):
+    def test_fixed_indices_keep_whole_and_dynamic_reads_across_ports(self):
+        with tempfile.TemporaryDirectory(prefix='yard-array-trace-') as folder:
+            root = Path(folder)
+            shutil.copy(ROOT/'examples/array_trace/design.sv', root/'design.sv')
+            config = json.loads((ROOT/'examples/array_trace/yard.json').read_text())
+            config['verilator'] = str(ROOT.parent/'verilator/bin/verilator')
+            manifest = root/'yard.json'
+            manifest.write_text(json.dumps(config))
+            cfg = yard.manifest(manifest)
+            info = yard.build(cfg)
+            with yard.database(cfg) as conn:
+                symbols = {row['name']: row for row in yard.rows(conn, 'symbols', 'where instance=?', (info['root'],))}
+
+            def loads(name, indices=None):
+                result = yard.api(dict(manifest=str(manifest), action='trace', id=symbols[name]['id'],
+                                       direction='loads', depth=32, direct=True, indices=indices))
+                return {result['statements'][edge['statement']]['text']: edge.get('arrayAccess')
+                        for edge in result['edges'] if edge['kind'] != 'port'}
+
+            all_loads = loads('data')
+            self.assertIn('assign other = values[9];', all_loads)
+            fixed = loads('data', [7])
+            self.assertEqual(fixed, {
+                'assign first = data[7];': None,
+                'assign selected = values[11];': None,
+                'assign dynamic_value = values[9 + index];': 'dynamic',
+                'assign whole = data;': 'whole',
+                "if (data[7] != 0) saved = 8'hff;": None,
+            })
+            self.assertEqual(loads('matrix', [2, -1]), {'assign nested = matrix[2][-1];': None})
+            self.assertEqual(loads('matrix', [2, 1]), {'assign nested_other = matrix[2][1];': None})
 
 if __name__=='__main__':unittest.main()

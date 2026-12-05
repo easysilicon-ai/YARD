@@ -1,7 +1,7 @@
 """Instance-aware static dependencies from Verilator's elaborated AST.
 
 Edges describe possible data/control flow, never runtime causality. Expressions
-are retained; slices, dynamic indices, and call summaries are signal-granular.
+are retained. Load tracing can filter fixed unpacked array element accesses.
 
 Large designs instantiate the same elaborated module many times. The AST of a
 module is therefore analysed once into a template (statement shapes expressed
@@ -11,6 +11,7 @@ stored once per template instead of once per instance.
 """
 import hashlib
 import json
+import re
 from collections import deque
 
 FLUSH_ROWS = 20000
@@ -18,6 +19,77 @@ FLUSH_ROWS = 20000
 
 def _hid(text):
     return hashlib.sha1(text.encode()).hexdigest()[:24]
+
+
+def array_ranges(node, nodes):
+    """Return the declared bounds of each leading fixed unpacked dimension."""
+    dtype = nodes.get(node.get('dtypep'), {})
+    ranges, seen = [], set()
+    while dtype and dtype.get('addr') not in seen:
+        seen.add(dtype.get('addr'))
+        kind = dtype.get('type')
+        if kind == 'UNPACKARRAYDTYPE':
+            match = re.fullmatch(r'\[(-?\d+):(-?\d+)\]', dtype.get('declRange', ''))
+            if not match: break
+            ranges.append(tuple(map(int, match.groups())))
+        elif kind not in ('REFDTYPE', 'CONSTDTYPE', 'TYPEDEFDTYPE'):
+            break
+        dtype = nodes.get(dtype.get('refDTypep') or dtype.get('subDTypep'), {})
+    return ranges
+
+
+def constant_index(node):
+    # Verilator normalizes ARRAYSEL indices by subtracting the declared low bound.
+    kind = node.get('type')
+    if kind in ('ADD', 'SUB', 'NEGATE', 'SEL'):
+        keys = {'ADD': ('lhsp', 'rhsp'), 'SUB': ('lhsp', 'rhsp'),
+                'NEGATE': ('lhsp',), 'SEL': ('fromp', 'lsbp')}[kind]
+        operands = [node.get(key, []) for key in keys]
+        if any(len(operand) != 1 for operand in operands): return None
+        values = [constant_index(operand[0]) for operand in operands]
+        if None in values: return None
+        if kind == 'ADD': return values[0] + values[1]
+        if kind == 'SUB': return values[0] - values[1]
+        if kind == 'NEGATE': return -values[0]
+        width = node.get('widthConst', 0)
+        if not 0 < width <= 64 or not 0 <= values[1] <= 64: return None
+        return (values[0] >> values[1]) & ((1 << width) - 1)
+    if kind != 'CONST': return None
+    value = node.get('name', '')
+    match = re.fullmatch(r"\d+'[sS]?([hHbBoOdD])([0-9a-fA-F_]+)", value)
+    try:
+        if match: return int(match[2], {'h': 16, 'b': 2, 'o': 8, 'd': 10}[match[1].lower()])
+        return int(value)
+    except ValueError:
+        return None
+
+
+def array_reads(tree, ranges, found, indices=()):
+    """Record array reads in declaration order coordinates. None allows any element."""
+    if isinstance(tree, list):
+        for node in tree: array_reads(node, ranges, found, indices)
+    elif isinstance(tree, dict):
+        kind = tree.get('type')
+        if kind == 'ARRAYSEL':
+            subscript = tree.get('bitp', [])
+            index = constant_index(subscript[0]) if len(subscript) == 1 else None
+            array_reads(tree.get('fromp', []), ranges, found, (index, *indices))
+            array_reads(subscript, ranges, found)
+        elif kind == 'VARREF':
+            addr = tree.get('varp')
+            if addr not in ranges or tree.get('access') not in ('RD', 'RW'): return
+            positions = []
+            for index, (left, right) in zip(indices, ranges[addr]):
+                if index is None or not 0 <= index <= abs(right - left):
+                    positions.append(None)
+                else:
+                    positions.append(index if left <= right else left - right - index)
+            found.setdefault(addr, set()).add(tuple(positions))
+        else:
+            for key, child in tree.items():
+                if isinstance(child, (dict, list)):
+                    # Packed selects don't restrict the selected unpacked dimension.
+                    array_reads(child, ranges, found, indices if kind == 'SEL' and key == 'fromp' else ())
 
 
 def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, symbol_info, progress=None):
@@ -75,7 +147,7 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
             found = set()
             for n in walk(tree):
                 if n['type'] != 'VARREF': continue  # VARXREF needs scope resolution, never reuse the local symbol
-                if access and access not in n.get('access', ''): continue
+                if access and n.get('access') not in (access, 'RW'): continue
                 addr = n.get('varp')
                 if addr in var_addrs: found.add(addr)
             return found
@@ -97,19 +169,26 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
         cached = module_templates.get(mod['addr'])
         if cached is not None: return cached
         var_addrs = frozenset(ctx['vars'])
+        ranges = {addr: bounds for addr in var_addrs if (bounds := array_ranges(nodes[addr], nodes))}
         refs, boundaries = analyser(var_addrs)
         statements = []
 
-        def record(node, kind, reads, writes, controls=()):
+        def record(node, kind, reads, writes, controls=(), read_trees=None):
             position = loc(node)
             controls = list(controls)
+            accesses = {}
+            if not ranges.keys().isdisjoint(reads):
+                array_reads(node if read_trees is None else read_trees, ranges, accesses)
+            control_accesses = {}
+            if ranges and controls:
+                array_reads([t for t, _ in controls], ranges, control_accesses)
             tid = new_template({
                 'kind': kind, 'location': position, 'text': text_of(position),
                 'expression': expression(node), 'boundaries': boundaries(node),
                 'controls': [{'expression': expression(t), 'branch': branch} for t, branch in controls],
                 'semantics': 'static-candidate'})
             statements.append((tid, kind, tuple(sorted(reads)), tuple(sorted(writes)),
-                               tuple(tuple(sorted(refs(t))) for t, _ in controls)))
+                               tuple(tuple(sorted(refs(t))) for t, _ in controls), accesses, control_accesses))
 
         def scan(tree, controls=()):
             if isinstance(tree, list):
@@ -139,12 +218,16 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
                 reads = refs(tree.get('rhsp', [])) | refs(tree.get('lhsp', []), 'RD')
                 writes = refs(tree.get('lhsp', []), 'WR')
                 # Include globals read by statically resolved function bodies.
+                bodies = []
                 for call in walk(tree.get('rhsp', [])):
-                    if call['type'] == 'FUNCREF': reads |= refs(nodes.get(call.get('taskp'), {}), 'RD')
-                record(tree, k, reads, writes, controls)
+                    if call['type'] == 'FUNCREF':
+                        body = nodes.get(call.get('taskp'), {})
+                        reads |= refs(body, 'RD')
+                        bodies.append(body)
+                record(tree, k, reads, writes, controls, [tree, *bodies])
             elif k == 'TASKREF':
                 target = nodes.get(tree.get('taskp'), {})
-                record(tree, 'CALL', refs(tree, 'RD') | refs(target, 'RD'), refs(tree, 'WR') | refs(target, 'WR'), controls)
+                record(tree, 'CALL', refs(tree, 'RD') | refs(target, 'RD'), refs(tree, 'WR') | refs(target, 'WR'), controls, [tree, target])
             elif k in ('DISPLAY', 'STOP', 'FINISH') and refs(tree):
                 record(tree, k, refs(tree), set(), controls)
             for value in tree.values():
@@ -162,7 +245,7 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
             calls.append({'name': n.get('name'), 'kind': n['type'], 'location': p, 'target': targetloc,
                           'state': 'resolved-static' if targetloc and not virtual else 'unresolved-runtime',
                           'expression': encode(expression(n))})
-        template = {'statements': statements, 'calls': calls, 'refs': refs, 'boundaries': boundaries}
+        template = {'statements': statements, 'calls': calls, 'refs': refs, 'boundaries': boundaries, 'ranges': ranges}
         module_templates[mod['addr']] = template
         return template
 
@@ -177,6 +260,15 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
             if not target: continue
             direction = nodes.get(target, {}).get('direction', 'NONE')
             expr = pin.get('exprp', [])
+            accesses = {}
+            if template['ranges'] and direction == 'INPUT':
+                array_reads(expr, template['ranges'], accesses)
+            # Whole-array ports with matching shapes map by declaration order,
+            # even when the parent and child use different index ranges.
+            parent_array = template['ranges'].get(expr[0].get('varp'), []) if len(expr) == 1 and expr[0].get('type') == 'VARREF' else []
+            port_array = array_ranges(nodes.get(target, {}), nodes) if parent_array else []
+            preserves_index = bool(parent_array and direction in ('INPUT', 'OUTPUT') and not cell.get('rangep')
+                                   and [abs(a-b) for a, b in parent_array] == [abs(a-b) for a, b in port_array])
             issues = boundaries(expr)
             if not expr: issues.append('unconnected port')
             if direction not in ('INPUT', 'OUTPUT'): issues.append('ref/inout direction is conservative')
@@ -194,15 +286,19 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
                 'expression': {'port': pin.get('name'), 'direction': direction, 'value': expression(expr),
                                'connectionLocation': connections[0][1] if connections else expression_location},
                 'boundaries': issues, 'controls': [], 'semantics': 'static-candidate'})
-            pins.append((tid, pin.get('name'), target, direction, tuple(sorted(refs(expr))), tuple(connections)))
+            pins.append((tid, pin.get('name'), target, direction, tuple(sorted(refs(expr))), tuple(connections), accesses, preserves_index))
         cell_templates[cell['addr']] = pins
         return pins
 
-    def emit(iid, owner, tid, kind, reads, writes, controls, child=None, port=None, extra=None):
+    def emit(iid, owner, tid, kind, reads, writes, controls, child=None, port=None, extra=None,
+             array_accesses=None, control_accesses=None, preserves_index=False):
         counters['statement'] += 1
         sid = _hid(f"{iid}|{kind}|{counters['statement']}")
         payload = {'reads': sorted(reads), 'writes': sorted(writes), 'controls': [sorted(c) for c in controls]}
         if extra: payload['port'] = extra
+        if array_accesses: payload['arrayReads'] = array_accesses
+        if control_accesses: payload['arrayControls'] = control_accesses
+        if preserves_index: payload['arrayPort'] = True
         statement_rows.append((sid, owner, tid, kind, child, port, encode(payload)))
         seen = set()
         def edge(a, b, role):
@@ -221,15 +317,19 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
         counters['edges'] += len(seen)
 
     total = max(1, len(contexts))
+    def rebind_accesses(accesses, mapping):
+        return {mapping[addr]: sorted(values, key=encode) for addr, values in accesses.items()}
+
     for done, ctx in enumerate(contexts.values()):
         if progress and done % 2000 == 0: progress('trace', 70 + int(25 * done / total), f'建立静态 driver/load 图 {done}/{total}')
         iid, mapping = ctx['id'], ctx['vars']
         template = module_template(ctx)
-        for tid, kind, reads, writes, controls in template['statements']:
+        for tid, kind, reads, writes, controls, accesses, control_accesses in template['statements']:
             r = {mapping[a] for a in reads}
             w = {mapping[a] for a in writes}
             owner = next((symbol_info[s][0] for s in sorted(w | r) if s in symbol_info), iid)
-            emit(iid, owner, tid, kind, r, w, [{mapping[a] for a in c} for c in controls])
+            emit(iid, owner, tid, kind, r, w, [{mapping[a] for a in c} for c in controls],
+                 array_accesses=rebind_accesses(accesses, mapping), control_accesses=rebind_accesses(control_accesses, mapping))
         for call in template['calls']:
             p = call['location']
             data = {'id': digest([iid, p, call['name'], 'call'])[:24], 'instance': iid, **call}
@@ -237,7 +337,7 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
             call_rows.append((data['id'], iid, p['file'], p['line'], p['column'], p['endColumn'], encode(data)))
         for cell, child_id in ctx['cells']:
             child = contexts[child_id]
-            for tid, port, target_addr, direction, parent_addrs, connections in cell_template(cell, ctx, template):
+            for tid, port, target_addr, direction, parent_addrs, connections, accesses, preserves_index in cell_template(cell, ctx, template):
                 target = child['vars'].get(target_addr)
                 if not target: continue
                 parent_symbols = {mapping[a] for a in parent_addrs}
@@ -246,7 +346,8 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
                 else: reads = writes = parent_symbols | {target}
                 extra = {'parent': iid, 'child': child_id,
                          'connections': [{'symbol': mapping[a], 'location': p} for a, p in connections]}
-                emit(iid, iid, tid, 'PORT', reads, writes, (), child_id, port, extra)
+                emit(iid, iid, tid, 'PORT', reads, writes, (), child_id, port, extra,
+                     array_accesses=rebind_accesses(accesses, mapping), preserves_index=preserves_index)
         flush()
     flush(True)
     return {'statementCount': counters['statement'], 'edgeCount': counters['edges'],
@@ -281,38 +382,60 @@ class StatementLoader:
         return {'id': row[0], 'instance': row[1], 'kind': tpl.get('kind'), 'location': tpl.get('location'),
                 'text': tpl.get('text', ''), 'reads': dynamic['reads'], 'writes': dynamic['writes'],
                 'controls': controls, 'expression': expression, 'boundaries': tpl.get('boundaries', []),
-                'semantics': 'static-candidate'}
+                'semantics': 'static-candidate',
+                **{key: dynamic[key] for key in ('arrayReads', 'arrayControls', 'arrayPort') if key in dynamic}}
 
 
-def trace_query(conn, symbol, direction='drivers', depth=4, budget=100, controls=True):
+def trace_query(conn, symbol, direction='drivers', depth=4, budget=100, controls=True, direct=False, indices=None):
     if direction not in ('drivers', 'loads'): raise ValueError('direction must be drivers or loads')
     depth = max(1, min(int(depth), 32)); budget = max(1, min(int(budget), 1000))
     lookup, other = ('target', 'source') if direction == 'drivers' else ('source', 'target')
     load = StatementLoader(conn)
-    queue = deque([(symbol, 0, (symbol,))]); visited = set(); edges = []; edge_ids = set()
+    root_ranges = []
+    if direction == 'loads' and (direct or indices is not None):
+        row = conn.execute('select payload from symbols where id=?', (symbol,)).fetchone()
+        if row: root_ranges = json.loads(row[0]).get('arrayRanges', [])
+    positions = None
+    if root_ranges and isinstance(indices, list) and 0 < len(indices) <= len(root_ranges):
+        if all(type(i) is int and min(a, b) <= i <= max(a, b) for i, (a, b) in zip(indices, root_ranges)):
+            positions = tuple(abs(i - a) for i, (a, _) in zip(indices, root_ranges))
+    queue = deque([(symbol, 0, (symbol,), positions)]); visited = set(); edges = []; edge_ids = set()
     statements = {}; found = {symbol}; truncated = False; cycles = []
+    if direct and not (root_ranges and controls):
+        kinds = " and kind in ('data','port','read')"
+    else:
+        kinds = "" if controls else " and kind!='control'"
+    adjacent = f'from edges where {lookup}=?{kinds}'
     while queue:
-        current, level, path = queue.popleft()
-        if current in visited: continue
-        visited.add(current)
-        rows = conn.execute(f'select rowid as id,source,target,statement,kind from edges where {lookup}=? order by statement,rowid', (current,)).fetchall()
+        current, level, path, selected = queue.popleft()
+        if (current, selected) in visited: continue
+        visited.add((current, selected))
+        rows = conn.execute(f'select rowid as id,source,target,statement,kind {adjacent} order by statement,rowid', (current,))
         for row in rows:
             item = dict(row)
-            if not controls and item['kind'] == 'control': continue
+            sid = item['statement']
+            statement = statements.get(sid)
+            if selected is not None:
+                if statement is None: statement = load(sid)
+                accesses = statement.get('arrayControls' if item['kind'] == 'control' else 'arrayReads', {}).get(current, [[]])
+                matching = [access for access in accesses if all(a is None or a == b for a, b in zip(access, selected))]
+                if not matching: continue
+                if any(None in access[:len(selected)] for access in matching): item['arrayAccess'] = 'dynamic'
+                elif any(len(access) < len(selected) for access in matching): item['arrayAccess'] = 'whole'
             if len(edges) >= budget: truncated = True; break
-            if item['id'] in edge_ids: continue
-            edge_ids.add(item['id'])
             endpoint = item[other]
             item['depth'] = level + 1; item['cycle'] = endpoint in path if endpoint else False
-            edges.append(item)
-            if item['cycle']: cycles.append(item['id'])
-            sid = item['statement']
-            if sid not in statements: statements[sid] = load(sid)
+            if item['id'] not in edge_ids:
+                edge_ids.add(item['id'])
+                edges.append(item)
+                if item['cycle']: cycles.append(item['id'])
+            if sid not in statements: statements[sid] = statement or load(sid)
             if endpoint:
                 found.add(endpoint)
-                if not item['cycle'] and endpoint not in visited:
-                    if level+1 < depth: queue.append((endpoint, level+1, (*path, endpoint)))
-                    elif conn.execute(f'select 1 from edges where {lookup}=? limit 1', (endpoint,)).fetchone(): truncated = True
+                next_selection = selected if statements[sid].get('arrayPort') else None
+                if not item['cycle'] and (endpoint, next_selection) not in visited and (not direct or item['kind'] == 'port'):
+                    if level+1 < depth: queue.append((endpoint, level+1, (*path, endpoint), next_selection))
+                    elif conn.execute(f'select 1 {adjacent} limit 1', (endpoint,)).fetchone(): truncated = True
         if len(edges) >= budget:
             truncated = truncated or bool(queue)
             break

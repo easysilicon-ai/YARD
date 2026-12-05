@@ -27,8 +27,8 @@ import atexit
 import signal
 
 SCHEMA = 3
-ADAPTER_VERSION = '0.3.1'
-from trace_index import build_trace, trace_query, StatementLoader
+ADAPTER_VERSION = '0.3.2'
+from trace_index import array_ranges, build_trace, trace_query, StatementLoader
 
 TRANSIENT_FILES = set()
 def cleanup_transients():
@@ -532,7 +532,7 @@ def build_locked(config, force=False, simulate=False):
                             variables.append({'addr': n['addr'], 'rel': rel, 'owner': owner_rel, 'name': sname,
                                               'location': token_loc(n, sname), 'fallback': loc(n), 'width': width(n),
                                               'direction': n.get('direction', 'NONE'), 'kind': n.get('varType'),
-                                              'dtype': n.get('dtypeName', '')})
+                                              'dtype': n.get('dtypeName', ''), 'arrayRanges': array_ranges(n, nodes)})
                     if kind == 'VARREF': varrefs.append(n)
                     if kind == 'VARXREF': flags['xref'] = True
                     if kind in ('CLASS','FUNC','TASK'): return  # runtime lexical objects are not static HDL instances
@@ -584,6 +584,7 @@ def build_locked(config, force=False, simulate=False):
                     sid = digest([current_path, v['name'], v['location'] or v['fallback']])[:24]
                     trace_path = [part for segment in full for part in segment.split('.')]
                     data = {'id': sid, 'instance': owner, 'path': full, 'name': v['name'], 'location': v['location'], 'width': v['width'], 'direction': v['direction'], 'kind': v['kind'], 'dtype': v['dtype'], 'tracePath': trace_path}
+                    if v['arrayRanges']: data['arrayRanges'] = v['arrayRanges']
                     if sid not in symbol_info:
                         symbol_info[sid] = (owner,)
                         pending_rows['symbols'].append((sid, owner, v['name'], encode(data), encode(full), encode(trace_path), v['width']))
@@ -973,7 +974,10 @@ def api(request):
     with database(config) as conn:
         with_bindings = lambda items: attach_bindings(config, conn, items)
         if action == 'trace':
-            result = trace_query(conn, request['id'], request.get('direction', 'drivers'), request.get('depth', 4), request.get('budget', 100), request.get('controls', True))
+            result = trace_query(conn, request['id'], request.get('direction', 'drivers'),
+                                 request.get('depth', 4), request.get('budget', 100),
+                                 request.get('controls', True), direct=request.get('direct', False),
+                                 indices=request.get('indices'))
             with_bindings(list(result['symbols'].values()))
             return result
         if action == 'parent_connection':

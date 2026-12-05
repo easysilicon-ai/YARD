@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "name": "Array Loads",
+  "root": ".",
+  "top": "array_trace_top",
+  "sources": ["design.sv"],
+  "verilator": "../../../verilator/bin/verilator"
+}

@@ -969,6 +969,49 @@ dialog form {
   grid-column: 1 / -1;
   margin: 6px 0 0;
 }
+.trace-empty,
+.trace-locations,
+.trace-more {
+  grid-column: 1 / -1;
+}
+.trace-empty {
+  color: var(--fg-muted);
+  margin: 8px 0;
+}
+.trace-locations {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.trace-location {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 8px;
+  text-align: left;
+  background: var(--bg-card);
+  border-color: transparent;
+}
+.trace-location span {
+  flex: 0 0 65px;
+  color: var(--fg-accent-soft);
+}
+.trace-location code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trace-location small {
+  flex-shrink: 0;
+  color: var(--fg-muted);
+}
+.trace-location[aria-current="true"] {
+  border-color: var(--fg-accent-dim);
+}
+.trace-more {
+  justify-self: start;
+  margin-block: 3px;
+}
 .trace-card {
   border-left: 2px solid var(--border-primary);
   padding: 6px;

@@ -34,6 +34,7 @@ export interface SymbolInfo {
   direction: string;
   kind: string;
   dtype: string;
+  arrayRanges?: [number, number][];
 }
 export interface ParentConnection {
   instance: string;
