@@ -84,6 +84,24 @@ try {
           }
           if (!value) throw Error("Waveform did not finish loading within 55s");
           loading = false;
+        } else if (action === "appearance") {
+          if (args.theme !== undefined)
+            inject_message(JSON.stringify({ SelectTheme: args.theme }));
+          if (typeof args.showMenu === "boolean")
+            inject_message(JSON.stringify({ SetMenuVisible: args.showMenu }));
+          if (typeof args.showToolbar === "boolean")
+            inject_message(
+              JSON.stringify({ SetToolbarVisible: args.showToolbar }),
+            );
+          if (typeof args.showOverview === "boolean")
+            inject_message(
+              JSON.stringify({ SetOverviewVisible: args.showOverview }),
+            );
+          if (typeof args.showStatusbar === "boolean")
+            inject_message(
+              JSON.stringify({ SetStatusbarVisible: args.showStatusbar }),
+            );
+          value = { ok: true };
         } else if (action === "state") value = await get_state();
         else if (action === "restore") {
           inject_message(

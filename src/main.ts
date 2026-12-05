@@ -7,6 +7,17 @@ import "monaco-editor/esm/vs/editor/contrib/folding/browser/folding.js";
 import "monaco-editor/esm/vs/editor/contrib/bracketMatching/browser/bracketMatching.js";
 import EditorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { JobCancelled, rpc, runJob, waveURL } from "./api";
+import {
+  DEFAULT_SETTINGS,
+  applyDocumentTheme,
+  defaultBgFor,
+  loadSettings,
+  normalizeSettings,
+  saveSettings,
+  surferThemeFor,
+  type ThemeId,
+  type YardSettings,
+} from "./settings";
 import { Waveform } from "./waveform";
 import type {
   Project,
@@ -89,13 +100,30 @@ monaco.languages.setMonarchTokensProvider("systemverilog", {
 });
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
+let settings: YardSettings = loadSettings();
+applyDocumentTheme(settings);
 $("app").innerHTML =
-  `<header class="topbar"><div class="brand" title="Yard · HDL Debug Workbench"><b>Y</b><strong>YARD</strong></div><input id="manifest" aria-label="项目配置路径" placeholder="yard.json 或 design.sqlite 路径" value="examples/demo/yard.json"><button id="open" class="primary">打开/索引</button><button id="rebuild">重新索引</button><button id="simulate">编译仿真</button><div id="job-progress" hidden><progress id="progress" max="100" value="0"></progress><span id="progress-text"></span><button id="cancel-job">取消</button></div><span class="topbar-sep" aria-hidden="true"></span><button id="diagnostics">诊断</button><button id="save">保存</button></header>
+  `<header class="topbar"><div class="brand" title="Yard · HDL Debug Workbench"><b>Y</b><strong>YARD</strong></div><input id="manifest" aria-label="项目配置路径" placeholder="yard.json 或 design.sqlite 路径" value="examples/demo/yard.json"><button id="open" class="primary">打开/索引</button><button id="rebuild">重新索引</button><button id="simulate">编译仿真</button><div id="job-progress" hidden><progress id="progress" max="100" value="0"></progress><span id="progress-text"></span><button id="cancel-job">取消</button></div><span class="topbar-sep" aria-hidden="true"></span><button id="diagnostics">诊断</button><button id="save">保存</button><button id="settings" title="外观与编辑器设置 (Ctrl/Cmd+,)" aria-label="设置">⚙</button></header>
 <div class="workspace"><aside><div class="panel-title">HIERARCHY <span id="instance-count"></span></div><div class="search-row"><select id="search-mode" aria-label="搜索范围"><option value="instance">实例</option><option value="signal">信号</option></select><input id="search" placeholder="搜索实例… (tb.u0, *fifo*)" aria-label="搜索实例或信号"></div><div id="tree"></div><div id="sidebar-split-resizer" class="pane-resizer horizontal" role="separator" aria-label="调整层级与信号列表高度" aria-orientation="horizontal" tabindex="0" title="拖动调整层级与信号列表高度；双击恢复默认"></div><div class="panel-title symbols-title">SIGNALS <span id="symbol-count"></span></div><div class="symbol-tools"><input id="symbol-filter" placeholder="过滤信号 (* ?)" aria-label="过滤当前实例信号"><button id="ports-only" aria-pressed="false" title="只显示端口">端口</button><button id="add-visible" title="把列表中已匹配波形的信号全部加入波形">→波形</button></div><div id="symbols"></div></aside><div id="sidebar-resizer" class="pane-resizer vertical" role="separator" aria-label="调整层级窗格宽度" aria-orientation="vertical" tabindex="0" title="拖动调整层级窗格宽度；双击恢复默认"></div>
 <main><div class="sourcebar"><span id="context"><strong id="instance-path">—</strong><span id="parameters"></span><select id="instance-options" aria-label="源码实例上下文" hidden></select></span><button id="back" title="后退 (Alt+←)">←</button><button id="forward" title="前进 (Alt+→)">→</button><select id="files" aria-label="源码文件"></select><button id="definition">定义</button><button id="parent-connection" disabled title="向上一级（Alt+U）：端口跳到实际连接，其他情况跳到当前实例的例化位置">↑上层</button><span class="source-trace-tools"><button id="trace-driver" disabled title="跳到第一个 Driver（Alt+D）；也可在源码中双击信号">Driver</button><button id="trace-load" disabled title="跳到第一个 Load（Alt+L）">Loads</button><button id="trace-previous" disabled aria-label="上一个追踪位置" title="上一个追踪位置">↑</button><button id="trace-next" disabled aria-label="下一个追踪位置" title="下一个追踪位置">↓</button><span id="trace-position"></span></span><button id="add-wave" class="primary compact" disabled title="加入波形（Alt+W）">＋波形</button></div><section id="source"><div id="editor"></div></section>
 <div id="source-resizer" class="pane-resizer horizontal" role="separator" aria-label="调整源码窗格高度" aria-orientation="horizontal" tabindex="0" title="拖动调整源码窗格高度；双击恢复默认"></div><section id="lower-pane"><div class="sheet-tabs"><button id="wave-tab" class="active">WAVEFORM <span id="wave-state">等待波形</span></button><button id="trace-tab">TRACE</button><div id="wave-controls" class="wavebar"><input id="wave-path" aria-label="波形路径" placeholder="FST / VCD 路径"><button id="load-wave" title="加载 / 重载波形">重载</button><input id="cursor" aria-label="时间 tick" placeholder="tick"><button id="go-time">定位</button></div></div><div id="wave-sheet" class="sheet"><div id="wave-container"></div></div><div id="trace-sheet" class="sheet" hidden><div id="inspector"><div class="trace-summary"><strong id="selected-symbol">选择源码或左侧信号</strong><span id="symbol-detail"></span><div class="trace-actions"><button id="drivers" disabled>展开 Drivers</button><button id="loads" disabled>展开 Loads</button><label>深度 <input id="trace-depth" type="number" min="1" max="32" value="6"></label><label><input id="trace-controls" type="checkbox" checked> 控制依赖</label><button id="trace-add-waves" disabled title="把追踪结果中已匹配的信号全部加入波形">全部加入波形</button></div></div><div class="trace-content"><div id="trace-results"></div><div class="trace-secondary"><div id="calls"></div><div id="references"></div></div></div></div></div></section></main></div>
-<footer><span id="project-status">NO PROJECT</span><span id="notice" role="status">打开项目，建立源码与波形的关联。</span><span id="time-status">时间单位随波形</span><span class="hint" title="源码：单击选中 · 双击 Driver · Alt+D/L/W/U · Alt+←/→ 历史&#10;波形：单击名称同步源码 · 双击波形边沿跳到该信号的 Driver">⌨ 快捷键</span></footer>
-<dialog id="diagnostic-dialog"><form method="dialog"><div class="dialog-title"><strong>环境与工程诊断</strong><button aria-label="关闭">×</button></div><div id="diagnostic-platform"></div><div id="diagnostic-list"></div><div id="diagnostic-logs"></div></form></dialog>`;
+<footer><span id="project-status">NO PROJECT</span><span id="notice" role="status">打开项目，建立源码与波形的关联。</span><span id="time-status">时间单位随波形</span><span class="hint" title="源码：单击选中 · 双击 Driver · Alt+D/L/W/U · Alt+←/→ 历史 · Alt+/-/= 字号&#10;波形：单击名称同步源码 · 双击波形边沿跳到该信号的 Driver · Ctrl/Cmd+, 设置">⌨ 快捷键</span></footer>
+<dialog id="diagnostic-dialog"><form method="dialog"><div class="dialog-title"><strong>环境与工程诊断</strong><button aria-label="关闭">×</button></div><div id="diagnostic-platform"></div><div id="diagnostic-list"></div><div id="diagnostic-logs"></div></form></dialog>
+<dialog id="settings-dialog"><form method="dialog"><div class="dialog-title"><strong>界面与编辑器设置</strong><button aria-label="关闭设置">×</button></div><div class="settings-body">
+<div class="settings-group"><h4>外观与配色</h4>
+<div class="settings-row"><label for="setting-theme">主题</label><div class="settings-control"><select id="setting-theme"><option value="dark">Dark（默认深灰）</option><option value="midnight">Midnight（纯黑高对比）</option><option value="light">Light（浅色）</option></select></div></div>
+<div class="settings-row"><label for="setting-bg">主背景色</label><div class="settings-control"><input id="setting-bg" type="color" aria-label="主背景色"><button type="button" id="setting-bg-reset">随主题</button></div></div></div>
+<div class="settings-group"><h4>字体与源码区</h4>
+<div class="settings-row"><label for="setting-editor-font-size">源码字号</label><div class="settings-control"><input id="setting-editor-font-size" type="range" min="10" max="22" step="1"><span id="setting-editor-font-size-val" class="settings-val"></span></div></div>
+<div class="settings-row"><label for="setting-ui-font-size">界面字号</label><div class="settings-control"><input id="setting-ui-font-size" type="range" min="11" max="15" step="1"><span id="setting-ui-font-size-val" class="settings-val"></span></div></div>
+<div class="settings-row"><label for="setting-font-family">源码字体</label><div class="settings-control"><select id="setting-font-family"><option value="">系统默认等宽</option><option value="'JetBrains Mono', monospace">JetBrains Mono</option><option value="'Fira Code', monospace">Fira Code</option><option value="'Cascadia Mono', monospace">Cascadia Mono</option><option value="'SF Mono', Menlo, monospace">SF Mono / Menlo</option></select></div></div>
+<div class="settings-checks"><label><input id="setting-word-wrap" type="checkbox"> 源码自动换行</label><label><input id="setting-minimap" type="checkbox"> 显示缩略图</label></div></div>
+<div class="settings-group"><h4>波形区栏位（Surfer）</h4>
+<div class="settings-checks"><label><input id="setting-surfer-menu" type="checkbox"> 菜单栏</label><label><input id="setting-surfer-toolbar" type="checkbox"> 工具栏</label><label><input id="setting-surfer-overview" type="checkbox"> 时间概览条</label><label><input id="setting-surfer-statusbar" type="checkbox"> 底部状态栏</label></div></div>
+<div class="settings-group"><h4>追踪默认项</h4>
+<div class="settings-row"><label for="setting-trace-depth">默认深度</label><div class="settings-control"><input id="setting-trace-depth" type="number" min="1" max="32"></div></div>
+<div class="settings-checks"><label><input id="setting-trace-controls" type="checkbox"> 默认包含控制依赖</label></div></div>
+</div><div class="settings-footer"><button type="button" id="settings-reset">恢复默认</button><button type="submit" class="primary">完成</button></div></form></dialog>`;
 const editor = monaco.editor.create($("editor"), {
   value:
     "// 打开项目后，从 hierarchy 选择具体实例。\n// 同一模块的不同实例共享源码，但对应独立波形。",
@@ -118,6 +146,195 @@ const decoration = editor.createDecorationsCollection();
 const trackableDecoration = editor.createDecorationsCollection();
 const selectedSymbolDecoration = editor.createDecorationsCollection();
 const waveform = new Waveform($("wave-container"));
+function applyMonacoAppearance(s: YardSettings) {
+  const base = s.theme === "light" ? "vs" : "vs-dark";
+  const bg = s.customBg || (s.theme === "midnight" ? "#080b0f" : "");
+  if (bg) {
+    monaco.editor.defineTheme("yard-custom", {
+      base,
+      inherit: true,
+      rules: [],
+      colors: { "editor.background": bg },
+    });
+    monaco.editor.setTheme("yard-custom");
+  } else {
+    monaco.editor.setTheme(base);
+  }
+  editor.updateOptions({
+    fontSize: s.editorFontSize,
+    lineHeight: Math.max(15, Math.round(s.editorFontSize * 1.46)),
+    fontFamily: s.editorFontFamily || undefined,
+    wordWrap: s.wordWrap ? "on" : "off",
+    minimap: { enabled: s.minimap },
+  });
+}
+function hasCustomSurferAppearance(s: YardSettings) {
+  return (
+    surferThemeFor(s.theme) !== null ||
+    !s.surferMenu ||
+    !s.surferToolbar ||
+    !s.surferOverview ||
+    !s.surferStatusbar
+  );
+}
+function syncSurferAppearance(s: YardSettings) {
+  void waveform.ready
+    .then(() =>
+      waveform.request("appearance", {
+        theme: surferThemeFor(s.theme),
+        showMenu: s.surferMenu,
+        showToolbar: s.surferToolbar,
+        showOverview: s.surferOverview,
+        showStatusbar: s.surferStatusbar,
+      }),
+    )
+    .catch(() => {
+      /* Surfer may still be unavailable in tests without WASM */
+    });
+}
+function populateSettingsDialog(s: YardSettings) {
+  $<HTMLSelectElement>("setting-theme").value = s.theme;
+  $<HTMLInputElement>("setting-bg").value = s.customBg || defaultBgFor(s.theme);
+  $<HTMLInputElement>("setting-editor-font-size").value = String(
+    s.editorFontSize,
+  );
+  $("setting-editor-font-size-val").textContent = `${s.editorFontSize}px`;
+  $<HTMLInputElement>("setting-ui-font-size").value = String(s.uiFontSize);
+  $("setting-ui-font-size-val").textContent = `${s.uiFontSize}px`;
+  $<HTMLSelectElement>("setting-font-family").value = s.editorFontFamily;
+  $<HTMLInputElement>("setting-word-wrap").checked = s.wordWrap;
+  $<HTMLInputElement>("setting-minimap").checked = s.minimap;
+  $<HTMLInputElement>("setting-surfer-menu").checked = s.surferMenu;
+  $<HTMLInputElement>("setting-surfer-toolbar").checked = s.surferToolbar;
+  $<HTMLInputElement>("setting-surfer-overview").checked = s.surferOverview;
+  $<HTMLInputElement>("setting-surfer-statusbar").checked = s.surferStatusbar;
+  $<HTMLInputElement>("setting-trace-depth").value = String(s.traceDepth);
+  $<HTMLInputElement>("setting-trace-controls").checked = s.traceControls;
+}
+function applySettings(
+  next: Partial<YardSettings>,
+  options: {
+    persist?: boolean;
+    syncSurfer?: boolean;
+    syncTrace?: boolean;
+  } = {},
+) {
+  settings = normalizeSettings({ ...settings, ...next });
+  applyDocumentTheme(settings);
+  applyMonacoAppearance(settings);
+  if (options.syncTrace) {
+    $<HTMLInputElement>("trace-depth").value = String(settings.traceDepth);
+    $<HTMLInputElement>("trace-controls").checked = settings.traceControls;
+  }
+  if (options.persist) saveSettings(settings);
+  if (options.syncSurfer) syncSurferAppearance(settings);
+  populateSettingsDialog(settings);
+  editor.layout();
+}
+applySettings(settings, {
+  persist: false,
+  syncSurfer: hasCustomSurferAppearance(settings),
+  syncTrace: true,
+});
+$("settings").onclick = () => {
+  populateSettingsDialog(settings);
+  $<HTMLDialogElement>("settings-dialog").showModal();
+};
+$("setting-theme").onchange = (event) =>
+  applySettings(
+    { theme: (event.target as HTMLSelectElement).value as ThemeId },
+    { persist: true, syncSurfer: true },
+  );
+$("setting-bg").oninput = (event) =>
+  applySettings(
+    { customBg: (event.target as HTMLInputElement).value },
+    { persist: true },
+  );
+$("setting-bg-reset").onclick = () =>
+  applySettings({ customBg: "" }, { persist: true });
+$("setting-editor-font-size").oninput = (event) =>
+  applySettings(
+    { editorFontSize: Number((event.target as HTMLInputElement).value) },
+    { persist: true },
+  );
+$("setting-ui-font-size").oninput = (event) =>
+  applySettings(
+    { uiFontSize: Number((event.target as HTMLInputElement).value) },
+    { persist: true },
+  );
+$("setting-font-family").onchange = (event) =>
+  applySettings(
+    { editorFontFamily: (event.target as HTMLSelectElement).value },
+    { persist: true },
+  );
+$("setting-word-wrap").onchange = (event) =>
+  applySettings(
+    { wordWrap: (event.target as HTMLInputElement).checked },
+    { persist: true },
+  );
+$("setting-minimap").onchange = (event) =>
+  applySettings(
+    { minimap: (event.target as HTMLInputElement).checked },
+    { persist: true },
+  );
+$("setting-surfer-menu").onchange = (event) =>
+  applySettings(
+    { surferMenu: (event.target as HTMLInputElement).checked },
+    { persist: true, syncSurfer: true },
+  );
+$("setting-surfer-toolbar").onchange = (event) =>
+  applySettings(
+    { surferToolbar: (event.target as HTMLInputElement).checked },
+    { persist: true, syncSurfer: true },
+  );
+$("setting-surfer-overview").onchange = (event) =>
+  applySettings(
+    { surferOverview: (event.target as HTMLInputElement).checked },
+    { persist: true, syncSurfer: true },
+  );
+$("setting-surfer-statusbar").onchange = (event) =>
+  applySettings(
+    { surferStatusbar: (event.target as HTMLInputElement).checked },
+    { persist: true, syncSurfer: true },
+  );
+$("setting-trace-depth").onchange = (event) =>
+  applySettings(
+    { traceDepth: Number((event.target as HTMLInputElement).value) },
+    { persist: true, syncTrace: true },
+  );
+$("setting-trace-controls").onchange = (event) =>
+  applySettings(
+    { traceControls: (event.target as HTMLInputElement).checked },
+    { persist: true, syncTrace: true },
+  );
+$("settings-reset").onclick = () =>
+  applySettings(
+    { ...DEFAULT_SETTINGS },
+    { persist: true, syncSurfer: true, syncTrace: true },
+  );
+window.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key === ",") {
+    event.preventDefault();
+    const dialog = $<HTMLDialogElement>("settings-dialog");
+    if (dialog.open) dialog.close();
+    else {
+      populateSettingsDialog(settings);
+      dialog.showModal();
+    }
+  } else if (
+    event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    (event.key === "=" || event.key === "+" || event.key === "-")
+  ) {
+    event.preventDefault();
+    const delta = event.key === "-" ? -1 : 1;
+    applySettings(
+      { editorFontSize: settings.editorFontSize + delta },
+      { persist: true },
+    );
+  }
+});
 const paneLayoutKey = "yard:pane-layout:v1";
 const sidebarSplitKey = "yard:sidebar-split:v1";
 const workspace = document.querySelector<HTMLElement>(".workspace")!;
@@ -1446,8 +1663,10 @@ async function loadWave(session: any = null) {
         }
       if (session.cursor !== null && session.cursor !== undefined)
         await waveform.request("cursor", { tick: session.cursor });
-      if (session.surferState)
+      if (session.surferState) {
         await waveform.request("restore", { state: session.surferState });
+        if (hasCustomSurferAppearance(settings)) syncSurferAppearance(settings);
+      }
     }
     notice(
       waveIdentity.provenance === "verified"
@@ -1947,6 +2166,7 @@ Object.defineProperty(window, "yard", {
     bindingCache,
     waveIdentity,
     editor,
+    settings,
     activeJob: activeJob?.id ?? null,
     pending: pendingWork,
   }),
