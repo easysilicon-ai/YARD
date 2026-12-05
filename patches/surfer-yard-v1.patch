@@ -11,6 +11,80 @@ index 3f06c64..103eac4 100644
  show_menu = true
  show_toolbar = true
  show_ticks = true
+diff --git a/libsurfer/src/displayed_item.rs b/libsurfer/src/displayed_item.rs
+index 4d643a9..021d1bd 100644
+--- a/libsurfer/src/displayed_item.rs
++++ b/libsurfer/src/displayed_item.rs
+@@ -15,7 +15,7 @@ use crate::wave_container::VariableMeta;
+
+ use crate::config::SurferConfig;
+ use crate::transaction_container::TransactionStreamRef;
+-use crate::wave_container::{FieldRef, VariableRef, VariableRefExt, WaveContainer};
++use crate::wave_container::{FieldRef, ScopeRefExt, VariableRef, VariableRefExt, WaveContainer};
+ use crate::{
+     marker::DEFAULT_MARKER_NAME, time::DEFAULT_TIMELINE_NAME, variable_name_type::VariableNameType,
+ };
+@@ -191,6 +191,47 @@ pub struct DisplayedVariable {
+ }
+
+ impl DisplayedVariable {
++    fn waveform_label(&self) -> String {
++        if let Some(name) = &self.manual_name {
++            return name.clone();
++        }
++        let is_array_index = |part: &str| {
++            part.strip_prefix('[')
++                .and_then(|index| index.strip_suffix(']'))
++                .is_some_and(|index| index.parse::<i64>().is_ok())
++        };
++        let leaf = &self.variable_ref.name;
++        if !is_array_index(leaf) {
++            return self.display_name.clone();
++        }
++        // A waveform can encode data[2][3] as scopes data.[2] and a leaf [3].
++        // Keep the original path for lookups and format only the row label.
++        let scopes = self.variable_ref.path.strs();
++        let Some(base) = scopes.iter().rposition(|scope| !is_array_index(scope)) else {
++            return self.display_name.clone();
++        };
++        let indices = scopes[base + 1..].iter().chain([leaf]);
++        let mut scope_suffix = String::new();
++        for index in indices {
++            scope_suffix.push('.');
++            scope_suffix.push_str(index);
++        }
++        let display_base = &scopes[base];
++        let compact = format!("{}{leaf}", scopes[base..].concat());
++        // Keep any hierarchy that Surfer included to distinguish matching names.
++        let scoped_name = format!("{display_base}{scope_suffix}");
++        if let Some((prefix, suffix)) = self.display_name.rsplit_once(&scoped_name)
++            && (suffix.is_empty() || suffix.starts_with(' '))
++        {
++            return format!("{prefix}{compact}{suffix}");
++        }
++        let suffix = self
++            .display_name
++            .rsplit_once(leaf.as_str())
++            .map_or("", |(_, suffix)| suffix);
++        format!("{compact}{suffix}")
++    }
++
+     /// Toggle whether `field` (a compound subfield's path) is expanded.
+     pub fn toggle_field_fold(&mut self, field: Vec<String>) {
+         if !self.unfolded_fields.remove(&field) {
+@@ -432,11 +473,7 @@ impl DisplayedItem {
+     #[must_use]
+     pub fn name(&self) -> String {
+         match self {
+-            DisplayedItem::Variable(variable) => variable
+-                .manual_name
+-                .as_ref()
+-                .unwrap_or(&variable.display_name)
+-                .clone(),
++            DisplayedItem::Variable(variable) => variable.waveform_label(),
+             DisplayedItem::Divider(divider) => divider
+                 .name
+                 .as_ref()
 diff --git a/libsurfer/src/drawing_canvas.rs b/libsurfer/src/drawing_canvas.rs
 index 530269d..f664e59 100644
 --- a/libsurfer/src/drawing_canvas.rs
@@ -69,7 +143,7 @@ index 7e5b47f..4173d02 100644
          #[cfg(feature = "performance_plot")]
          self.timing.borrow_mut().start_frame();
 diff --git a/libsurfer/src/wasm_api.rs b/libsurfer/src/wasm_api.rs
-index 49b8317..2a917c5 100644
+index 49b8317..5c5b7e1 100644
 --- a/libsurfer/src/wasm_api.rs
 +++ b/libsurfer/src/wasm_api.rs
 @@ -36,6 +36,18 @@ use crate::wave_source::CxxrtlKind;
@@ -138,8 +212,8 @@ index 49b8317..2a917c5 100644
 +            .and_then(|node| waves.displayed_items.get(&node.item_ref))
 +            .and_then(|item| if let DisplayedItem::Variable(v) = item { Some(v.variable_ref.full_path()) } else { None });
 +        let displayed: Vec<_> = waves.items_tree.iter_visible().filter_map(|node| {
-+            if let Some(DisplayedItem::Variable(v)) = waves.displayed_items.get(&node.item_ref) {
-+                Some(serde_json::json!({"id":node.item_ref.0,"path":v.variable_ref.full_path()}))
++            if let Some(item @ DisplayedItem::Variable(v)) = waves.displayed_items.get(&node.item_ref) {
++                Some(serde_json::json!({"id":node.item_ref.0,"path":v.variable_ref.full_path(),"label":item.name()}))
 +            } else { None }
 +        }).collect();
 +        let variables = if include_variables {

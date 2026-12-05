@@ -752,7 +752,11 @@ def wave_hash(config, wave):
     return value
 
 def wave_info(config, path):
-    wave = Path(path).expanduser().resolve()
+    wave = resolve_project_path(config['root'], str(Path(path).expanduser()))
+    if not wave.is_file():
+        # Keep working paths entered relative to the launcher directory.
+        launcher_relative = Path(path).expanduser().resolve()
+        if launcher_relative.is_file(): wave = launcher_relative
     if not wave.is_file(): raise ValueError(f'Waveform does not exist: {wave}')
     sidecar = wave.with_suffix(wave.suffix + '.yard.json')
     stamp = json.loads(sidecar.read_text()) if sidecar.exists() else None
@@ -768,13 +772,29 @@ def _match_bindings(config, signals):
 
     Each waveform variable is JSON-encoded once; SoC dumps hold millions."""
     by_path = {}
+    array_elements = {}
+    index_suffix = re.compile(r'(?:\[-?\d+\])+$')
     top_prefix = ['TOP', config['top']]
     for signal in signals:
         path = signal['path']
+        normalized = path[1:] if path[:2] == top_prefix else path
         original = encode(path)
-        # TOP is Verilator's trace wrapper, only stripped in front of the actual top.
-        key = '[' + original[7:] if path[:2] == top_prefix else original  # drop '["TOP",' 
-        by_path.setdefault(key, []).append((signal, None, original))
+        entry = (signal, None, original)
+        by_path.setdefault(encode(normalized) if normalized is not path else original, []).append(entry)
+        # Simulators can emit each element separately, as data.[0].[1] or data[0][1].
+        if not normalized or not normalized[-1].endswith(']'): continue
+        base = len(normalized)
+        while base and index_suffix.fullmatch(normalized[base - 1]):
+            base -= 1
+        if not base: continue
+        leaf = normalized[base - 1]
+        attached = index_suffix.search(leaf)
+        if attached is None and base == len(normalized): continue
+        parts = [attached[0]] if attached else []
+        parts.extend(normalized[base:])
+        indices = tuple(int(i) for i in re.findall(r'-?\d+', ''.join(parts)))
+        name = leaf[:attached.start()] if attached else leaf
+        array_elements.setdefault(encode([*normalized[:base - 1], name]), []).append((indices, entry))
     with database(config) as conn:
         build_id = get_meta(conn, 'build')['buildId']
         def generate():
@@ -785,6 +805,18 @@ def _match_bindings(config, signals):
                     candidates = by_path.get(trace_path)
                     method = 'verilator-pretty-name'
                 if not candidates:
+                    elements = array_elements.get(path) or array_elements.get(trace_path)
+                    if elements:
+                        waves = [entry for _, entry in sorted(elements, key=lambda item: item[0])]
+                        widths = [entry[0].get('width') for entry in waves]
+                        if len({indices for indices, _ in elements}) != len(waves):
+                            state = 'ambiguous'
+                        elif width is not None and (None in widths or sum(widths) != width):
+                            state = 'width_mismatch'
+                        else:
+                            state = 'matched'
+                        yield sid, state, 'array-elements', waves
+                        continue
                     yield sid, 'unmapped', method, []
                     continue
                 compatible = [c for c in candidates if width is None or c[0].get('width') == width]
@@ -800,7 +832,8 @@ def compute_bindings(config, signals):
     bindings, reverse = {}, {}
     for sid, state, method, waves in matches:
         bindings[sid] = {'state': state, 'method': method, 'waves': [w[0] for w in waves]}
-        if state == 'matched': reverse.setdefault(waves[0][2], []).append(sid)
+        if state == 'matched':
+            for wave in waves: reverse.setdefault(wave[2], []).append(sid)
     for ids in reverse.values():
         if len(ids) > 1:
             for sid in ids: bindings[sid]['state'] = 'ambiguous'
@@ -829,7 +862,8 @@ def bind_store(config, signals, wave_hash_value=None):
                 item = (item[0], encode(item[0]), item[2])
             encoded.append(item[1])
         stored.append([sid, state, method, '[' + ','.join(encoded) + ']'])
-        if state == 'matched': reverse.setdefault(waves[0][2], []).append(len(stored) - 1)
+        if state == 'matched':
+            for wave in waves: reverse.setdefault(wave[2], []).append(len(stored) - 1)
     for indices in reverse.values():
         if len(indices) > 1:
             for index in indices: stored[index][1] = 'ambiguous'

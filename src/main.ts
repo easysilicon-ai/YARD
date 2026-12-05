@@ -25,6 +25,7 @@ import type {
   Span,
   SymbolInfo,
   Snapshot,
+  WaveIdentity,
   Binding,
   BindingSummary,
   Diagnostics,
@@ -588,7 +589,7 @@ let project: Project | null = null,
   currentFile = "",
   bindingSummary: BindingSummary | null = null,
   snapshot: Snapshot | null = null,
-  waveIdentity: any = null;
+  waveIdentity: WaveIdentity | null = null;
 let symbols: SymbolInfo[] = [];
 // Bindings live server-side (bindings.sqlite); this cache holds the ones the
 // UI has already received, so per-design JSON never crosses the bridge.
@@ -604,6 +605,10 @@ function remember<T extends SymbolInfo>(items: T[]): T[] {
 }
 function bindingOf(symbol: SymbolInfo | null | undefined): Binding | undefined {
   return symbol ? bindingCache.get(symbol.id) : undefined;
+}
+function matchedWaves(symbol: SymbolInfo) {
+  const binding = bindingOf(symbol);
+  return binding?.state === "matched" ? binding.waves : [];
 }
 let symbolTotal = 0;
 let nextSymbolOffset: number | null = null;
@@ -753,7 +758,10 @@ function showSelectedSymbol(symbol: SymbolInfo) {
   $("selected-symbol").textContent = symbol.name;
   const binding = bindingOf(symbol);
   const states: Record<string, string> = {
-    matched: "已匹配波形",
+    matched:
+      binding?.method === "array-elements"
+        ? `已匹配 ${binding.waves.length} 个数组元素`
+        : "已匹配波形",
     ambiguous: "波形匹配有歧义",
     unmapped: "没有对应波形",
     width_mismatch: "位宽不一致",
@@ -1541,14 +1549,16 @@ function isDisplayed(path: string[]) {
 // Source → waveform: selecting a signal that is already displayed focuses its
 // row in Surfer, as nTrace/nWave keep their selections in step.
 async function syncWaveSelection(symbol: SymbolInfo) {
-  const binding = bindingOf(symbol);
-  if (binding?.state !== "matched" || loadingWave) return;
-  const path = binding.waves[0].path;
+  if (loadingWave) return;
+  const waves = matchedWaves(symbol);
   if (
-    !isDisplayed(path) ||
-    JSON.stringify(snapshot?.selected) === JSON.stringify(path)
+    waves.some(
+      ({ path }) => JSON.stringify(path) === JSON.stringify(snapshot?.selected),
+    )
   )
     return;
+  const path = waves.find((wave) => isDisplayed(wave.path))?.path;
+  if (!path) return;
   programmaticWave = true;
   try {
     const state = await waveform.request("focus", { path });
@@ -1562,20 +1572,18 @@ async function syncWaveSelection(symbol: SymbolInfo) {
     programmaticWave = false;
   }
 }
-async function addWaves(items: SymbolInfo[], label: string) {
-  const paths: string[][] = [];
-  const seen = new Set<string>();
-  for (const item of items) {
-    const binding = bindingOf(item);
-    if (binding?.state !== "matched") continue;
-    const key = JSON.stringify(binding.waves[0].path);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    paths.push(binding.waves[0].path);
-  }
+async function addWaves(items: SymbolInfo[], label: string, focus = false) {
+  const paths = [
+    ...new Map(
+      items
+        .flatMap(matchedWaves)
+        .map(({ path }) => [JSON.stringify(path), path]),
+    ).values(),
+  ];
   if (!paths.length) throw Error("没有可加入的已匹配波形信号");
   if (paths.length > 500)
     throw Error(`一次最多加入 500 个信号（当前 ${paths.length}）；请先过滤。`);
+  selectSheet("wave");
   let added = 0;
   programmaticWave = true;
   try {
@@ -1585,28 +1593,35 @@ async function addWaves(items: SymbolInfo[], label: string) {
       if (state) snapshot = state;
       added++;
     }
-  } finally {
-    programmaticWave = false;
-  }
-  notice(`${label}：加入 ${added} 个波形信号（已匹配 ${paths.length}）。`);
-}
-async function addWave() {
-  if (!currentSymbol) return;
-  const binding = bindingOf(currentSymbol);
-  if (binding?.state !== "matched") throw Error("信号尚未唯一匹配");
-  const path = binding.waves[0].path;
-  if (!isDisplayed(path)) await waveform.request("add", { path });
-  programmaticWave = true;
-  try {
-    const state = await waveform.request("focus", { path });
-    if (state) {
-      snapshot = state;
-      lastSelected = JSON.stringify(state.selected);
+    if (focus) {
+      const state = await waveform.request("focus", { path: paths[0] });
+      if (state) {
+        snapshot = state;
+        lastSelected = JSON.stringify(state.selected);
+      }
     }
   } finally {
     programmaticWave = false;
   }
-  notice(`已加入波形：${pathText(path)}`);
+  notice(
+    focus && paths.length === 1
+      ? `已定位波形：${pathText(paths[0])}`
+      : `${label}：加入 ${added} 个波形信号（已匹配 ${paths.length}）。`,
+  );
+}
+async function addWave() {
+  const symbol = currentSymbol;
+  if (!symbol) return notice("请先选中要加入波形的信号。", true);
+  if (!bindingSummary || loadingWave) return notice("请先加载波形文件。", true);
+  const binding = bindingOf(symbol);
+  const label = pathText(symbol.path);
+  if (binding?.state === "ambiguous")
+    return notice(`${label} 有多个无法区分的波形匹配。`, true);
+  if (binding?.state === "width_mismatch")
+    return notice(`${label} 的源码位宽与波形位宽不一致。`, true);
+  if (!matchedWaves(symbol).length)
+    return notice(`当前波形文件中没有 ${label} 的记录。`, true);
+  await addWaves([symbol], label, true);
 }
 async function loadWave(session: any = null) {
   if (!project) return;
@@ -1617,16 +1632,17 @@ async function loadWave(session: any = null) {
   renderSymbols();
   try {
     const path = $<HTMLInputElement>("wave-path").value.trim();
-    waveIdentity = await rpc(manifest, "wave", { path });
+    const identity = await rpc<WaveIdentity>(manifest, "wave", { path });
     notice("正在加载 Surfer 波形…");
     const meta: Snapshot = await waveform.request("load", {
-      url: waveURL(path),
+      url: waveURL(identity.path),
     });
     bindingSummary = await rpc<BindingSummary>(manifest, "bind", {
       signals: meta.variables,
       store: true,
-      waveHash: waveIdentity.hash,
+      waveHash: identity.hash,
     });
+    waveIdentity = identity;
     snapshot = meta;
     lastActivation = meta.activation?.seq ?? 0;
     const matched = bindingSummary.summary.matched ?? 0;
@@ -1654,7 +1670,7 @@ async function loadWave(session: any = null) {
     };
     $("time-status").textContent = `单位 ${formatTimescale(meta.timescale)}`;
     if (currentSymbol) await selectSymbol(currentSymbol);
-    if (session?.waveHash === waveIdentity.hash) {
+    if (session?.waveHash === identity.hash) {
       for (const path of session.displayed ?? [])
         try {
           await waveform.request("add", { path });
@@ -1668,13 +1684,21 @@ async function loadWave(session: any = null) {
         if (hasCustomSurferAppearance(settings)) syncSurferAppearance(settings);
       }
     }
-    notice(
-      waveIdentity.provenance === "verified"
+    const message =
+      identity.provenance === "verified"
         ? "波形已加载，构建身份已验证。"
-        : waveIdentity.provenance === "mismatch"
+        : identity.provenance === "mismatch"
           ? "波形与当前构建不一致；映射仅供参考，请加载同次构建结果。"
-          : "外部波形缺少构建记录；路径映射可用，构建身份尚未验证。",
-      waveIdentity.provenance === "mismatch",
+          : "外部波形缺少构建记录；路径映射可用，构建身份尚未验证。";
+    const needsSignals =
+      matched > 0 &&
+      !(
+        session?.waveHash === identity.hash &&
+        (session.displayed?.length || session.surferState)
+      );
+    notice(
+      `${message}${needsSignals ? "选中信号后点「＋波形」即可显示。" : ""}`,
+      identity.provenance === "mismatch",
     );
   } finally {
     loadingWave = false;
@@ -1835,6 +1859,29 @@ editor.addAction({
   contextMenuOrder: 3,
   run: () => perform(addWave),
 });
+// On macOS Option+W may report a composed character instead of the letter W.
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (
+      event.code !== "KeyW" ||
+      !event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    if (
+      !(event.target instanceof HTMLElement) ||
+      !event.target.closest("#editor, #symbols")
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) void perform(addWave);
+  },
+  { capture: true },
+);
 editor.addAction({
   id: "yard.parent-connection",
   label: "上层连接 / 例化位置",

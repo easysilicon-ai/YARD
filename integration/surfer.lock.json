@@ -2,7 +2,7 @@
   "repository": "https://gitlab.com/surfer-project/surfer.git",
   "commit": "db1ca915a989860f11c440b0a932b1f5fbce71b2",
   "patch": "patches/surfer-yard-v1.patch",
-  "patchSha256": "dc16595b1bfcba202b7ddd4e58935ef8d0dbf0f270b36282d096174176404ae6",
+  "patchSha256": "2624d80ed329edcc59cfa71fe3113e2ac83bc3f1eb76ad0728318131b9c40de2",
   "rust": "1.98.1",
   "wasmBindgen": "0.2.126",
   "bridgeSchema": 2

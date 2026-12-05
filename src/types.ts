@@ -64,11 +64,16 @@ export interface Wave {
   width: number | null;
   signal?: string;
 }
+export interface WaveIdentity {
+  path: string;
+  hash: string;
+  provenance: "verified" | "mismatch" | "unverified";
+}
 export interface Snapshot {
   loaded: boolean;
   sidePanelVisible: boolean;
   variables: Wave[];
-  displayed: { id: number; path: string[] }[];
+  displayed: { id: number; path: string[]; label: string }[];
   selected: string[] | null;
   cursor: string | null;
   maxTime: string;

@@ -119,12 +119,14 @@ test("real FST: source selection, repeated instances, canvas reverse navigation,
   await expect
     .poll(() => page.evaluate(() => (window as any).yard.snapshot.cursor))
     .toBe("125000");
+  await page.locator("#wave-path").fill(".yard/run/wave.fst");
   await page.locator("#load-wave").click();
   await expect
     .poll(() =>
       page.evaluate(() => (window as any).yard.snapshot.displayed.length),
     )
     .toBe(0);
+  await expect(page.locator("#notice")).toContainText("波形已加载");
   await addCount(page, "u1");
   expect(errors).toEqual([]);
   await page.screenshot({ path: "test-results/yard-demo.png" });
@@ -429,6 +431,56 @@ test("complex SoC fixture loads generated hierarchy and internal waveform", asyn
   await expect(
     page.locator(".tree-row").filter({ hasText: "generated_lanes[2]" }).first(),
   ).toBeVisible();
+
+  await telemetry.locator(".instance-label").click();
+  await page.locator('[data-symbol="lane_count"]').click();
+  await page.locator("#trace-tab").click();
+  await settle(page);
+  const editorInput = page.locator("#editor textarea");
+  await editorInput.focus();
+  // macOS may send a composed key value for Option+W, with code still KeyW.
+  await editorInput.dispatchEvent("keydown", {
+    key: "∑",
+    code: "KeyW",
+    altKey: true,
+    bubbles: true,
+  });
+  await expect(page.locator("#wave-sheet")).toBeVisible();
+  await expect(page.locator("#notice")).toContainText("加入 4 个波形信号");
+  expect(
+    await page.evaluate(() =>
+      (window as any).yard.snapshot.displayed
+        .filter((item: any) => item.path.at(-2) === "lane_count")
+        .map((item: any) => [item.path.at(-1), item.label]),
+    ),
+  ).toEqual([
+    ["[0]", "lane_count[0] [31:0]"],
+    ["[1]", "lane_count[1] [31:0]"],
+    ["[2]", "lane_count[2] [31:0]"],
+    ["[3]", "lane_count[3] [31:0]"],
+  ]);
+
+  await page.locator('[data-symbol="lane_total"]').click();
+  await settle(page);
+  await page
+    .locator(".view-lines .selected-symbol-highlight")
+    .first()
+    .click({ button: "right" });
+  const addWaveMenu = page.getByRole("menuitem", {
+    name: /加入当前实例的波形/,
+  });
+  // Monaco attaches the menu's mouseup handler 100 ms after opening.
+  await addWaveMenu.click({ delay: 150 });
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as any).yard.snapshot.displayed.filter(
+            (item: any) => item.path.at(-2) === "lane_total",
+          ).length,
+      ),
+    )
+    .toBe(4);
 
   await dut.locator(".instance-label").click();
   await settle(page);

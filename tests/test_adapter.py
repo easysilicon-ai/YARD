@@ -100,7 +100,27 @@ class AdapterTests(unittest.TestCase):
         a=self.symbol(['tb','bank[0]'],'count');b=self.symbol(['tb','bank[1]'],'count')
         self.assertNotEqual(a['id'],b['id']);self.assertEqual(a['width'],4)
         self.assertEqual(self.symbol(['tb'],'packed_value')['width'],16)
-        self.assertIsNone(self.symbol(['tb'],'memory')['width'])
+        memory = self.symbol(['tb'], 'memory')
+        self.assertIsNone(memory['width'])
+        elements = [
+            {'path': ['tb', 'memory[3]'], 'width': 8},
+            {'path': ['TOP', 'tb', 'memory', '[1]'], 'width': 8},
+            {'path': ['tb', 'memory_backup', '[0]'], 'width': 8},
+        ]
+        packed = self.symbol(['tb'], 'packed_value')
+        packed_elements = [
+            {'path': ['tb', 'packed_value', f'[{i}]'], 'width': 8} for i in (1, 0)
+        ]
+        self.api('bind', signals=elements + packed_elements, store=True)
+        self.assertEqual(self.api('symbol', id=memory['id'])['binding'], {
+            'state': 'matched', 'method': 'array-elements', 'waves': elements[1::-1],
+        })
+        self.assertEqual(self.api('wave_lookup', path=elements[1]['path']), [memory['id']])
+        self.assertEqual(self.api('symbol', id=packed['id'])['binding']['waves'], packed_elements[::-1])
+        duplicate = {'path': ['tb', 'memory[1]'], 'width': 8}
+        result = yard.bind(self.config, elements + [duplicate] + packed_elements[:1])['bindings']
+        self.assertEqual(result[memory['id']]['state'], 'ambiguous')
+        self.assertEqual(result[packed['id']]['state'], 'width_mismatch')
 
     def test_environment_change_invalidates_filelist_cache(self):
         (self.root/'files.f').write_text('+define+CACHE_TEST=${YARD_TEST_DEFINE}\ncounter.sv\ntb.sv\n')
