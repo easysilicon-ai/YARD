@@ -33,6 +33,11 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "licenseFile": "../LICENSE",
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../NOTICE": "NOTICE"
+    },
     "externalBin": ["binaries/yard-adapter"],
     "category": "DeveloperTool",
     "shortDescription": "SystemVerilog hierarchy, source tracing, and waveform workbench",

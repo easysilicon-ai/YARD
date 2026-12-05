@@ -11,6 +11,7 @@
 **Offline HDL Debug Workbench — Verilator Elaborated Semantics × Surfer Waveforms**
 
 [![Version](https://img.shields.io/badge/version-0.2.0-235b62?style=flat-square)](package.json)
+[![License](https://img.shields.io/badge/license-EUPL--1.2-2ea043?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Web-1f6feb?style=flat-square)](#platform--dependencies)
 [![Waveforms](https://img.shields.io/badge/waveforms-FST%20%7C%20VCD%20%7C%20GHW-7c3aed?style=flat-square)](#waveform-support)
 [![Verilator](https://img.shields.io/badge/Verilator-5.050%2B%20%7C%20YAS-0e8a16?style=flat-square)](#building-the-design-index)
@@ -236,8 +237,9 @@ YARD/
 
 See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) and [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for roadmap and milestone verification records.
 
-## Third-Party Licenses
+## License
+
+YARD is licensed under the [European Union Public Licence v1.2](LICENSE). See [NOTICE](NOTICE) for attribution and source locations.
 
 - **Surfer** (`vendor/surfer`, `public/surfer/`) is licensed under **EUPL-1.2** (license retained with WASM assets).
 - **Monaco Editor**, **Tauri**, and other dependencies retain their respective upstream licenses.
-- Project-level distribution licensing for Yard itself is TBD.

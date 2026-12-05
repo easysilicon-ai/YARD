@@ -11,6 +11,7 @@
 **离线 HDL 调试工作台 — Verilator 语义展开 × Surfer 波形联动**
 
 [![Version](https://img.shields.io/badge/version-0.2.0-235b62?style=flat-square)](package.json)
+[![License](https://img.shields.io/badge/license-EUPL--1.2-2ea043?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Web-1f6feb?style=flat-square)](#平台与依赖矩阵)
 [![Waveforms](https://img.shields.io/badge/waveforms-FST%20%7C%20VCD%20%7C%20GHW-7c3aed?style=flat-square)](#波形格式支持)
 [![Verilator](https://img.shields.io/badge/Verilator-5.050%2B%20%7C%20YAS-0e8a16?style=flat-square)](#生成设计索引designsqlite)
@@ -236,8 +237,9 @@ YARD/
 
 完整路线图见 [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)，各阶段验收证据见 [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md)。
 
-## 第三方许可证说明
+## 许可证
+
+YARD 采用 [欧盟公共许可证 1.2（EUPL-1.2）](LICENSE)。著作权声明和源码地址见 [NOTICE](NOTICE)。
 
 - **Surfer**（`vendor/surfer`、`public/surfer/`）采用 **EUPL-1.2** 许可证（许可证文件随 WASM 资产保留）。
 - **Monaco Editor**、**Tauri** 等依赖各自保留其上游开源许可证。
-- Yard 本身的项目级发行许可证待定。

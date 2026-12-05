@@ -2,6 +2,7 @@
 name = "yard-desktop"
 version = "0.2.0"
 edition = "2021"
+license = "EUPL-1.2"
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 [dependencies]
