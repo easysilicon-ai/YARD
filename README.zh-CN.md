@@ -4,6 +4,10 @@
 
 # YARD
 
+**Yi’s Anywhere RTL Debugger**
+
+*Index once. Debug anywhere.* · 一次建索引，随处调试。
+
 **离线 HDL 调试工作台 — Verilator 语义展开 × Surfer 波形联动**
 
 [![Version](https://img.shields.io/badge/version-0.2.0-235b62?style=flat-square)](package.json)

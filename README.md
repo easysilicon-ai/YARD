@@ -4,6 +4,10 @@
 
 # YARD
 
+**Yi’s Anywhere RTL Debugger**
+
+*Index once. Debug anywhere.*
+
 **Offline HDL Debug Workbench — Verilator Elaborated Semantics × Surfer Waveforms**
 
 [![Version](https://img.shields.io/badge/version-0.2.0-235b62?style=flat-square)](package.json)
