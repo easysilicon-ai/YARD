@@ -44,21 +44,9 @@
 
 ## 架构概览
 
-```mermaid
-flowchart LR
-  subgraph Build["构建侧（仿真机 / CI）"]
-    RTL["SystemVerilog / Filelists"] --> VER["Verilator 5.050+ / YAS<br/>--json-only --debug-exit-elab"]
-    VER --> PY["scripts/yard.py"]
-    PY --> DB[("design.sqlite<br/>层级 · 符号 · 静态追踪 · 源码快照")]
-    VER -. "--simulate" .-> WAVE["wave.fst / wave.vcd"]
-  end
-
-  subgraph Debug["调试侧 — Server + 任意浏览器（无需 Verilator · 无需 X11/VNC）"]
-    DB --> SRV["Yard Server / Tauri IPC<br/>（SQLite 与波形文件全留服务端）"]
-    WAVE --> SRV
-    SRV <-->|"HTTP / SSH 隧道<br/>（按需 RPC + 波形）"| UI["任意设备浏览器（本地零文件）<br/>Monaco 源码 + 层级树 + Surfer WASM"]
-  end
-```
+<p align="center">
+  <img src="docs/architecture.zh-CN.svg" alt="YARD 架构。仿真机生成设计索引和波形，浏览器通过服务端调试，桌面端通过本地进程调试。两种方式均无需安装 Verilator。" width="100%" />
+</p>
 
 ## 快速开始
 

@@ -44,21 +44,9 @@
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph Build["Build Side (Simulation / CI Host)"]
-    RTL["SystemVerilog / Filelists"] --> VER["Verilator 5.050+ / YAS<br/>--json-only --debug-exit-elab"]
-    VER --> PY["scripts/yard.py"]
-    PY --> DB[("design.sqlite<br/>Hierarchy · Symbols · Trace · Snapshots")]
-    VER -. "--simulate" .-> WAVE["wave.fst / wave.vcd"]
-  end
-
-  subgraph Debug["Debug Side — Server + Any Browser (No Verilator · No X11/VNC)"]
-    DB --> SRV["Yard Server / Tauri IPC<br/>(SQLite + Waveform Files Stay on Server)"]
-    WAVE --> SRV
-    SRV <-->|"HTTP / SSH Tunnel<br/>(On-Demand RPC + Wave)"| UI["Any Browser Anywhere (Zero Local Files)<br/>Monaco Source + Hierarchy + Surfer WASM"]
-  end
-```
+<p align="center">
+  <img src="docs/architecture.svg" alt="YARD architecture. Build the design index and waveforms once, then debug through the YARD server in a browser or locally in Tauri without Verilator." width="100%" />
+</p>
 
 ## Quick Start
 
