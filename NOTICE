@@ -6,9 +6,10 @@ YARD source code: https://github.com/easysilicon-ai/YARD
 
 YARD includes a modified Surfer waveform viewer, licensed under the EUPL,
 version 1.2. Surfer's upstream notices and license apply to that component.
-YARD's Surfer patch, last modified on 2026-12-05, adds the waveform bridge,
-driver navigation, and array labels. The upstream source revision and patch
-needed to build it are recorded in integration/surfer.lock.json.
+YARD's Surfer patch, last modified on 2026-12-13, adds the waveform bridge,
+driver navigation, array labels, cursor value sampling, and waveform bit
+expansion. The upstream source revision and patch needed to build it are
+recorded in integration/surfer.lock.json.
 
 Surfer upstream source: https://gitlab.com/surfer-project/surfer
 

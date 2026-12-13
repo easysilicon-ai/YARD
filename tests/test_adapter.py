@@ -39,6 +39,28 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(g['parent'],self.instance(['tb','lanes[1]'])['id'])
         self.assertEqual(g['parameters']['STEP'],"32'h2")
         self.assertEqual(self.api('file_instances',file=a['location']['file']).__len__(),4)
+        top = self.instance(['tb'])
+        query = dict(instance=top['id'], file=top['location']['file'])
+        scopes = self.api('source_context', **query)['scopes']
+        lanes = [['tb', 'lanes[0]'], ['tb', 'lanes[1]']]
+        self.assertEqual(sorted(row['path'] for row in scopes), lanes)
+        locals_ = [span for span in self.api('trackable', locals=True, **query)
+                   if span['name'] == 'value' and span['access'] == 'DECL']
+        self.assertEqual(len(locals_), 1)
+        self.assertEqual(sorted(locals_[0]['branches'].values()), lanes)
+
+    def test_selector_macros_use_only_unambiguous_literal_expansions(self):
+        lines = ['a = data[`IDX];'] * 4
+        preprocessed = """`line 1 "use.sv" 1
+a = data[3];
+a = data[2'h2];
+a = data[(2+1)];
+a = data[1];
+`line 4 "use.sv" 1
+a = data[0];
+"""
+        actual = yard.numeric_macros(preprocessed, {'use.sv': 'f'}, {'f': lines})
+        self.assertEqual(actual, {'f': {1: {'IDX': '3'}, 2: {'IDX': "2'h2"}, 4: {}}})
     def test_exact_source_resolution_and_references(self):
         symbol=self.symbol(['tb','u1'],'count'); loc=symbol['location']
         self.assertEqual(self.api('resolve',instance=symbol['instance'],file=loc['file'],line=loc['line'],column=loc['column'])[0]['id'],symbol['id'])
@@ -108,6 +130,8 @@ class AdapterTests(unittest.TestCase):
             {'path': ['tb', 'memory_backup', '[0]'], 'width': 8},
         ]
         packed = self.symbol(['tb'], 'packed_value')
+        self.assertEqual(packed['packedRanges'], [[1, 0], [7, 0]])
+        self.assertEqual(memory['packedRanges'], [[7, 0]])
         packed_elements = [
             {'path': ['tb', 'packed_value', f'[{i}]'], 'width': 8} for i in (1, 0)
         ]

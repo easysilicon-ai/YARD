@@ -18,14 +18,25 @@
       }
     }
     if (!lineNumber) return false;
-    editor.revealPositionInCenter({ lineNumber, column });
-    const point = editor.getScrolledVisiblePosition({ lineNumber, column });
-    const rect = document.getElementById("editor")?.getBoundingClientRect();
-    if (!point || !rect) return false;
-    const clientX = rect.x + point.left + 3;
-    const clientY = rect.y + point.top + 8;
-    const target = document.elementFromPoint(clientX, clientY);
+    editor.revealPositionInCenterIfOutsideViewport({ lineNumber, column });
+    editor.render(true);
+    const candidates = document.querySelectorAll(
+      "#editor .view-line .trackable-signal",
+    );
+    const target = [...candidates].find((token) => {
+      if (token.textContent !== name) return false;
+      const box = token.getBoundingClientRect();
+      return (
+        document.elementFromPoint(
+          box.left + box.width / 3,
+          box.top + box.height / 2,
+        ) === token
+      );
+    });
     if (!target) return false;
+    const rect = target.getBoundingClientRect();
+    const clientX = rect.left + rect.width / 3;
+    const clientY = rect.top + rect.height / 2;
     target.dispatchEvent(
       new MouseEvent("mousedown", {
         bubbles: true,
@@ -58,6 +69,8 @@
   ) {
     test.sourceClick = true;
     if (sourceClick("clk", 1) && sourceClick("clk", 2)) test.phase = 2;
+  } else if (test.phase === 1 && !state?.pending) {
+    sourceClick("clk", 1);
   } else if (
     test.phase === 2 &&
     document
@@ -81,11 +94,28 @@
     document.getElementById("go-time").click();
     test.phase = 4;
   }
+  if (test.phase === 4 && state?.snapshot?.cursor === "9007199254740993") {
+    test.exactCursor = state.snapshot.cursor;
+    const setting = document.getElementById("setting-source-wave-values");
+    test.restoreValueSetting = !setting.checked;
+    if (test.restoreValueSetting) setting.click();
+    const input = document.getElementById("cursor");
+    input.value = "35000";
+    input.dispatchEvent(new Event("input"));
+    document.getElementById("go-time").click();
+    test.phase = 5;
+  }
+  const sourceWaveValue = document.querySelector(
+    '.source-wave-value[data-signal="clk"]',
+  )?.textContent;
   const passed =
-    test.phase === 4 &&
-    test.sourceClick &&
-    test.sourceDoubleClick &&
-    state?.snapshot?.cursor === "9007199254740993";
+    test.phase === 5 &&
+    state?.snapshot?.cursor === "35000" &&
+    sourceWaveValue === "1";
+  if (passed && test.restoreValueSetting) {
+    document.getElementById("setting-source-wave-values").click();
+    test.restoreValueSetting = false;
+  }
   let health = null;
   try {
     health = document.querySelector("iframe")?.contentWindow?.yardHealth;
@@ -118,7 +148,8 @@
         loaded,
         selected: state?.snapshot?.selected,
         displayed: state?.snapshot?.displayed,
-        cursor: state?.snapshot?.cursor,
+        cursor: test.exactCursor ?? state?.snapshot?.cursor,
+        sourceWaveValue,
         sourceSymbol: state?.currentSymbol?.path,
         binding: state?.bindingCache?.get(state?.currentSymbol?.id)?.state,
       },

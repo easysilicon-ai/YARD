@@ -1,7 +1,9 @@
 """Trace behavior against real elaboration, including independent instance identities."""
+from contextlib import closing
 import json
 from pathlib import Path
 import shutil
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -136,6 +138,43 @@ class TraceTests(unittest.TestCase):
         t=self.trace(self.symbol('a','dout'),depth=1)
         self.assertTrue(any('dynamic index' in ' '.join(s['boundaries']) for s in t['statements'].values()))
         self.assertIn(self.symbol('a','din')['id'],t['symbols'])
+
+    def test_array_element_drivers_follow_only_the_connected_generate_branch(self):
+        (self.root/'design.sv').write_text("""
+module writer(input logic [7:0] din, output logic [7:0] dout);
+  assign dout = din;
+endmodule
+module trace_top(input logic [7:0] data, input logic [3:0] index,
+                 output wire [7:0] result [5:2], output logic [7:0] local_data [2:5]);
+  for (genvar lane = 2; lane <= 5; lane++) begin : lanes
+    writer u_writer(.din(data), .dout(result[lane]));
+  end
+  always_comb begin
+    local_data[2] = data;
+    local_data[5] = data ^ 8'hff;
+    local_data[index] = '0;
+  end
+endmodule
+""")
+        yard.build(self.cfg)
+        expected = {self.symbol('lanes[5]', 'u_writer', 'dout')['instance']}
+        def drivers(result):
+            return [result['statements'][edge['statement']] for edge in result['edges']
+                    if edge['kind'] == 'data']
+        for direct in (True, False):
+            result = self.trace(self.symbol('result'), direct=direct, indices=[5], controls=False)
+            self.assertEqual({item['instance'] for item in drivers(result)
+                              if item['text'] == 'assign dout = din;'}, expected)
+        local = self.trace(self.symbol('local_data'), direct=True, indices=[5])
+        self.assertEqual({item['text'] for item in drivers(local)}, {
+            "local_data[5] = data ^ 8'hff;", "local_data[index] = '0;",
+        })
+        with closing(sqlite3.connect(Path(self.cfg['cache'])/'design.sqlite')) as db:
+            db.row_factory = sqlite3.Row
+            # A previously exported offline index has expressions but no arrayWrites.
+            db.execute("update statements set payload=json_remove(payload,'$.arrayWrites')")
+            legacy = yard.trace_query(db, self.symbol('result')['id'], direct=True, indices=[5])
+            self.assertEqual({item['instance'] for item in drivers(legacy)}, expected)
 
 class RealSPITraceTests(unittest.TestCase):
     @unittest.skipUnless((ROOT.parent/'pulpino__spi_master__ip_verification').exists(), 'local SPI project not installed')

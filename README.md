@@ -71,7 +71,7 @@ npm run demo                # Builds index + runs demo FST simulation
 npm run dev                 # Starts local web workbench on http://127.0.0.1:1420
 ```
 
-Open **http://127.0.0.1:1420**, click **Open / Index** (`examples/demo/yard.json`), expand `tb`, select `u0` or `u1`, click `count`, and click **+Wave**. Clicking or double-clicking a waveform row in Surfer syncs back to the exact instance and driver in source.
+Open **http://127.0.0.1:1420**, click **Open / Index** (`examples/demo/yard.json`), expand `tb`, select `u0` or `u1`, click `count`, and click **+Wave**. In Surfer, click a signal name to focus its row while keeping your place in the source. Double-click a bus name to expand or collapse its bits. Double-click the waveform itself to jump to its driver.
 
 ### 2. Remote Server Debugging (Zero Local Files · No X11/VNC)
 
@@ -180,6 +180,9 @@ Minimal example ([examples/demo/yard.json](examples/demo/yard.json)):
 
 - **Source Selection & Hover**: Single-click highlights all semantic references in the active instance and syncs focus to Surfer; hover displays direction, data type, width, full hierarchical path, declaration line, and waveform binding state.
 - **Double-Click to Driver**: Double-clicking a signal in source or on a waveform edge jumps to its first static driver (ranking real assignments ahead of declaration initializers like `logic clk = 0;`) and snaps the cursor to the nearest transition edge.
+- **Inline waveform values** — Set the waveform cursor, then press `X` in the source editor to toggle values below each signal. Hover a value for its full text, instance path and tick. Word wrap pauses while values are on.
+  - Select a generate instance in the hierarchy or focus a waveform row to inspect a specific array element. Dynamic indices use the address sampled at the same tick. Missing samples, unknown indices and ambiguous bindings stay blank.
+  - `≈` marks a first-iteration preview for a procedural loop. FST and VCD record the signal at the cursor time and generally cannot recover individual loop iterations.
 - **Array Loads**: Select `arr` or `arr[i]` to see loads across the array. Select a fixed unpacked element such as `arr[2]` to see only reads that can touch it, including whole-array reads and possible dynamic accesses.
 - **Design-Wide & Instance Search**: Switch the sidebar search bar to **Signal** mode for wildcard (`cnt*`, `*.data?`) or scoped (`tb.u0.cou*`) searches across the entire elaborated design; filter instance signals by pattern or ports-only and batch-add matched signals to waveforms.
 - **Shortcuts** (in source editor):
@@ -200,7 +203,7 @@ Measured with [scripts/benchmark-m4.py](scripts/benchmark-m4.py) and [scripts/be
 ## Verification & Testing
 
 ```sh
-npm test                          # Python adapter & trace unit tests (28 tests)
+npm test                          # Python adapter & trace unit tests
 npm run build                     # TypeScript typecheck + Vite production bundle
 NO_PROXY=127.0.0.1,localhost npm run test:e2e   # Playwright E2E with real Verilator FST + Surfer WASM
 npm run benchmark:m4              # M4 capacity, backend latency & UI frame-budget benchmark

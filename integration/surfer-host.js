@@ -3,6 +3,7 @@ import init, {
   inject_message,
   yard_snapshot,
   yard_command,
+  yard_values,
   get_state,
 } from "./surfer.js";
 const send = (data) =>
@@ -115,6 +116,8 @@ try {
           hideSidePanel();
         } else if (action === "snapshot")
           value = await get(args.variables ?? false);
+        else if (action === "values")
+          value = JSON.parse(await yard_values(JSON.stringify(args)));
         else {
           await yard_command(JSON.stringify({ action, ...args }));
           value = await get(false);

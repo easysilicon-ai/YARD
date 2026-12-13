@@ -33,8 +33,9 @@ with open(root/'.yard/native-smoke.log', 'w') as log:
                 assert data['driverEnabled'] and data['loadsEnabled']
                 assert data['tracePosition'].startswith('Driver ')
                 assert data['cursor'] == '9007199254740993'
+                assert data['sourceWaveValue'] == '1'
                 assert not data['health']['errors']
-                print('YARD_NATIVE_PASS: packaged WebView, source click/double-click trace, Driver/Loads controls, bundled adapter, FST, signal add, exact cursor')
+                print('YARD_NATIVE_PASS: packaged WebView, source click/double-click trace, Driver/Loads controls, bundled adapter, FST, signal add, exact cursor, source waveform value')
                 break
             if data.get('stage') == 'failed' or proc.poll() is not None:
                 raise RuntimeError(f'Native smoke failed; see {report} and .yard/native-smoke.log')

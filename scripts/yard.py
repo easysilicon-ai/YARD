@@ -27,7 +27,7 @@ import atexit
 import signal
 
 SCHEMA = 3
-ADAPTER_VERSION = '0.3.2'
+ADAPTER_VERSION = '0.3.3'
 from trace_index import array_ranges, build_trace, trace_query, StatementLoader
 
 TRANSIENT_FILES = set()
@@ -75,7 +75,8 @@ def normalize_token_location(position, token, source_lines):
     start = max(0, position['column'] - 1)
     end = max(start, position['endColumn'] - 1)
     current = line[start:end]
-    if current in (token, '\\' + token):
+    if (current in (token, '\\' + token) and line[:start].isascii()
+            and not (line[:start].rstrip().endswith('.') and line[end:].lstrip().startswith('('))):
         return position
 
     identifier = r'A-Za-z0-9_$'
@@ -122,6 +123,59 @@ def walk(node):
 
 def children(node):
     return [v for v in node.values() if isinstance(v, (dict, list))]
+
+def packed_shape(node, nodes):
+    """Preserve the HDL coordinates even when the dump flattens the vector."""
+    dtype = nodes.get(node.get('dtypep'))
+    seen, ranges = set(), []
+    while dtype and dtype['addr'] not in seen:
+        seen.add(dtype['addr'])
+        kind = dtype['type']
+        if kind == 'BASICDTYPE':
+            match = re.fullmatch(r'(-?\d+):(-?\d+)', dtype.get('range', ''))
+            if match: ranges.append(tuple(map(int, match.groups())))
+            elif dtype.get('keyword') in ('bit', 'logic') and not ranges: ranges.append((0, 0))
+            return ranges, bool(dtype.get('signed'))
+        if kind == 'PACKARRAYDTYPE':
+            match = re.fullmatch(r'\[(-?\d+):(-?\d+)\]', dtype.get('declRange', ''))
+            if not match: break
+            ranges.append(tuple(map(int, match.groups())))
+        elif kind not in ('UNPACKARRAYDTYPE', 'REFDTYPE', 'TYPEDEFDTYPE', 'CONSTDTYPE'):
+            break
+        dtype = nodes.get(dtype.get('refDTypep') or dtype.get('subDTypep'))
+    return [], False
+
+def numeric_macros(preprocessed, file_ids, source_lines):
+    """Only take literal macro expansions when the whole source line agrees.
+
+    Keep them local to each line. The same name can be redefined between uses.
+    """
+    found = {}
+    position = re.compile(r'^`line (\d+) "([^"]+)"')
+    literal = r"(?:\d*'[sS]?[hHbBoOdD][\da-fA-F_]+|\d[\d_]*)"
+    macro = re.compile(r"`([a-zA-Z_$][\w$]*)")
+    file_id, number = None, 0
+    for line in preprocessed.splitlines():
+        directive = position.match(line)
+        if directive:
+            number, file_id = int(directive[1]) - 1, file_ids.get(directive[2])
+            continue
+        number += 1
+        lines = source_lines.get(file_id, ())
+        if not 0 < number <= len(lines): continue
+        original = lines[number - 1]
+        if '`' not in original or '[' not in original: continue
+        original = original.split('//', 1)[0].strip()
+        parts = macro.split(original)
+        if len(parts) == 1: continue
+        pattern = ('(' + literal + ')').join(re.escape(part) for part in parts[::2])
+        result = re.fullmatch(pattern, line.strip())
+        if not result: continue
+        values = dict(zip(parts[1::2], result.groups()))
+        by_line = found.setdefault(file_id, {})
+        if by_line.setdefault(number, values) != values:
+            by_line[number] = {}  # conflicting expansions of a repeated include
+    return found
 
 def resolve_project_path(root, raw):
     expanded = raw.replace('${YARD_ROOT}', str(APP)).replace('$YARD_ROOT', str(APP))
@@ -426,7 +480,8 @@ def build_locked(config, force=False, simulate=False):
             for n in walk(tree):
                 rawfiles.add(n.get('loc', '').rsplit(',', 1)[0])
                 if n.get('addr'): nodes[n['addr']] = n
-            rawfiles.update(re.findall(r'^`line \d+ "([^"]+)"', (cache / 'preprocessed.sv').read_text(errors='replace'), re.M))
+            preprocessed = (cache / 'preprocessed.sv').read_text(errors='replace')
+            rawfiles.update(re.findall(r'^`line \d+ "([^"]+)"', preprocessed, re.M))
             for raw in rawfiles:
                 if not raw or raw.startswith('<'): continue
                 path = (Path(config['root']) / raw).resolve()
@@ -455,6 +510,9 @@ def build_locked(config, force=False, simulate=False):
             if len(tops) != 1: raise ValueError(f"Expected one elaborated top {config['top']}; got {len(tops)}")
             diagnostics = []
             file_ids = {raw: digest(path)[:20] for raw, path in files.items()}
+            for fid, macros in numeric_macros(preprocessed, file_ids, source_lines).items():
+                put_meta(conn, 'source_macros:' + fid, macros)
+            del preprocessed
             location_pattern = re.compile(r'(.+),(\d+):(\d+),(\d+):(\d+)')
             def loc(n):
                 match = location_pattern.fullmatch(n.get('loc', ''))
@@ -529,7 +587,9 @@ def build_locked(config, force=False, simulate=False):
                     if kind == 'VAR':
                         sname = name(n)
                         if sname and not sname.startswith('__V'):
+                            packed, signed = packed_shape(n, nodes)
                             variables.append({'addr': n['addr'], 'rel': rel, 'owner': owner_rel, 'name': sname,
+                                              'packedRanges': packed, 'signed': signed,
                                               'location': token_loc(n, sname), 'fallback': loc(n), 'width': width(n),
                                               'direction': n.get('direction', 'NONE'), 'kind': n.get('varType'),
                                               'dtype': n.get('dtypeName', ''), 'arrayRanges': array_ranges(n, nodes)})
@@ -585,6 +645,8 @@ def build_locked(config, force=False, simulate=False):
                     trace_path = [part for segment in full for part in segment.split('.')]
                     data = {'id': sid, 'instance': owner, 'path': full, 'name': v['name'], 'location': v['location'], 'width': v['width'], 'direction': v['direction'], 'kind': v['kind'], 'dtype': v['dtype'], 'tracePath': trace_path}
                     if v['arrayRanges']: data['arrayRanges'] = v['arrayRanges']
+                    if v['packedRanges']: data['packedRanges'] = v['packedRanges']
+                    if v['signed']: data['signed'] = True
                     if sid not in symbol_info:
                         symbol_info[sid] = (owner,)
                         pending_rows['symbols'].append((sid, owner, v['name'], encode(data), encode(full), encode(trace_path), v['width']))
@@ -1017,6 +1079,24 @@ def api(request):
             clause = 'parent is null' if parent is None else 'parent=?'
             args = () if parent is None else (parent,)
             return page(conn, 'instances', clause, args, request.get('limit', 250), request.get('offset', 0), 'path')
+        if action in ('source_context', 'source_generate_scopes'):
+            # A module owns its generate scopes, even when nested in a named
+            # begin block. Stop at child modules, which have their own source.
+            scopes = [dict(path=json.loads(path), location=json.loads(payload)['location'])
+                    for path, payload in conn.execute('''
+                with recursive lexical(id, path, payload, kind) as (
+                    select id, path, payload, kind from instances
+                    where parent=? and kind in ('GENERATE','BLOCK')
+                    union all
+                    select i.id, i.path, i.payload, i.kind
+                    from instances i join lexical s on i.parent=s.id
+                    where i.kind in ('GENERATE','BLOCK')
+                )
+                select path,payload from lexical
+                where kind='GENERATE' and json_extract(payload,'$.location.file')=?
+            ''', (request['instance'], request['file']))]
+            if action == 'source_generate_scopes': return scopes
+            return {'scopes': scopes, 'macros': get_meta(conn, 'source_macros:' + request['file']) or {}}
         if action == 'instance':
             result = rows(conn, 'instances', 'where id=?', (request['id'],))
             return result[0] if result else None
@@ -1081,6 +1161,38 @@ def api(request):
                     key = (position['line'], position['column'], position['endLine'], position['endColumn'])
                     spans[key] = {**position, 'kind': 'instance', 'instance': child['id'],
                                   'name': child['name'], 'definition': child['definition']}
+            # A generated local has one source token but a separate symbol in
+            # each elaborated branch. Keep identities distinct for navigation.
+            if request.get('locals'):
+                local_rows = conn.execute('''
+                    with recursive lexical(id,path) as (
+                        select id,path from instances where parent=? and kind in ('GENERATE','BLOCK')
+                        union all
+                        select i.id,i.path from instances i join lexical l on i.parent=l.id
+                        where i.kind in ('GENERATE','BLOCK')
+                    )
+                    select l.path,s.id,s.name,json_extract(s.payload,'$.location') loc,
+                           r.line,r.col,r.endline,r.endcol,r.access
+                    from lexical l join symbols s on s.instance=l.id
+                    left join refs r on r.symbol=s.id and r.file=?
+                ''', (request['instance'], request['file']))
+                local_spans = {}
+                for row in local_rows:
+                    loc = json.loads(row['loc']) if row['loc'] else None
+                    positions = []
+                    if loc and loc['file'] == request['file']:
+                        positions.append((loc, 'DECL'))
+                    if row['line']:
+                        positions.append((dict(file=request['file'], line=row['line'], column=row['col'],
+                                               endLine=row['endline'], endColumn=row['endcol']), row['access']))
+                    for pos, access in positions:
+                        key = (pos['line'], pos['column'], pos['endLine'], pos['endColumn'])
+                        item = local_spans.setdefault(key, {**pos, 'kind': 'symbol', 'name': row['name'],
+                                                           'access': access, 'branches': {}})
+                        item['branches'][row['id']] = json.loads(row['path'])
+                for key, item in local_spans.items():
+                    if key not in spans or spans[key]['kind'] == 'instance':
+                        spans[key] = item
             return list(spans.values())
         if action == 'resolve':
             # Exact AST token locations, including escaped identifiers and macro expansions.

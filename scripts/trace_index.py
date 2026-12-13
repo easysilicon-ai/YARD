@@ -1,7 +1,7 @@
 """Instance-aware static dependencies from Verilator's elaborated AST.
 
 Edges describe possible data/control flow, never runtime causality. Expressions
-are retained. Load tracing can filter fixed unpacked array element accesses.
+are retained. Driver and load tracing can filter fixed unpacked array accesses.
 
 Large designs instantiate the same elaborated module many times. The AST of a
 module is therefore analysed once into a template (statement shapes expressed
@@ -40,7 +40,7 @@ def array_ranges(node, nodes):
 
 def constant_index(node):
     # Verilator normalizes ARRAYSEL indices by subtracting the declared low bound.
-    kind = node.get('type')
+    kind = node.get('type') or node.get('kind')
     if kind in ('ADD', 'SUB', 'NEGATE', 'SEL'):
         keys = {'ADD': ('lhsp', 'rhsp'), 'SUB': ('lhsp', 'rhsp'),
                 'NEGATE': ('lhsp',), 'SEL': ('fromp', 'lsbp')}[kind]
@@ -51,7 +51,7 @@ def constant_index(node):
         if kind == 'ADD': return values[0] + values[1]
         if kind == 'SUB': return values[0] - values[1]
         if kind == 'NEGATE': return -values[0]
-        width = node.get('widthConst', 0)
+        width = node.get('widthConst', node.get('width', 0))
         if not 0 < width <= 64 or not 0 <= values[1] <= 64: return None
         return (values[0] >> values[1]) & ((1 << width) - 1)
     if kind != 'CONST': return None
@@ -90,6 +90,28 @@ def array_reads(tree, ranges, found, indices=()):
                 if isinstance(child, (dict, list)):
                     # Packed selects don't restrict the selected unpacked dimension.
                     array_reads(child, ranges, found, indices if kind == 'SEL' and key == 'fromp' else ())
+
+
+def array_writes(tree, key, ranges, found, indices=()):
+    """Visit only assignable operands, excluding reads of lvalue indices."""
+    for node in tree:
+        kind = node.get('type') or node.get('kind')
+        if kind == 'ARRAYSEL':
+            subscript = node.get('bitp', [])
+            index = constant_index(subscript[0]) if len(subscript) == 1 else None
+            array_writes(node.get('fromp', []), key, ranges, found, (index, *indices))
+        elif kind == 'SEL':
+            array_writes(node.get('fromp', []), key, ranges, found, indices)
+        elif kind == 'CONCAT':
+            for operand in ('lhsp', 'rhsp'):
+                array_writes(node.get(operand, []), key, ranges, found, indices)
+        elif kind == 'VARREF' and (addr := node.get(key)) in ranges:
+            positions = tuple(
+                None if index is None or not 0 <= index <= abs(right-left)
+                else index if left <= right else left-right-index
+                for index, (left, right) in zip(indices, ranges[addr])
+            )
+            found.setdefault(addr, set()).add(positions)
 
 
 def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, symbol_info, progress=None):
@@ -187,8 +209,11 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
                 'expression': expression(node), 'boundaries': boundaries(node),
                 'controls': [{'expression': expression(t), 'branch': branch} for t, branch in controls],
                 'semantics': 'static-candidate'})
+            write_accesses = {}
+            if not ranges.keys().isdisjoint(writes):
+                array_writes(node.get('lhsp', []), 'varp', ranges, write_accesses)
             statements.append((tid, kind, tuple(sorted(reads)), tuple(sorted(writes)),
-                               tuple(tuple(sorted(refs(t))) for t, _ in controls), accesses, control_accesses))
+                               tuple(tuple(sorted(refs(t))) for t, _ in controls), accesses, control_accesses, write_accesses))
 
         def scan(tree, controls=()):
             if isinstance(tree, list):
@@ -263,6 +288,9 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
             accesses = {}
             if template['ranges'] and direction == 'INPUT':
                 array_reads(expr, template['ranges'], accesses)
+            write_accesses = {}
+            if template['ranges'] and direction == 'OUTPUT' and not cell.get('rangep'):
+                array_writes(expr, 'varp', template['ranges'], write_accesses)
             # Whole-array ports with matching shapes map by declaration order,
             # even when the parent and child use different index ranges.
             parent_array = template['ranges'].get(expr[0].get('varp'), []) if len(expr) == 1 and expr[0].get('type') == 'VARREF' else []
@@ -286,18 +314,19 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
                 'expression': {'port': pin.get('name'), 'direction': direction, 'value': expression(expr),
                                'connectionLocation': connections[0][1] if connections else expression_location},
                 'boundaries': issues, 'controls': [], 'semantics': 'static-candidate'})
-            pins.append((tid, pin.get('name'), target, direction, tuple(sorted(refs(expr))), tuple(connections), accesses, preserves_index))
+            pins.append((tid, pin.get('name'), target, direction, tuple(sorted(refs(expr))), tuple(connections), accesses, write_accesses, preserves_index))
         cell_templates[cell['addr']] = pins
         return pins
 
     def emit(iid, owner, tid, kind, reads, writes, controls, child=None, port=None, extra=None,
-             array_accesses=None, control_accesses=None, preserves_index=False):
+             array_accesses=None, control_accesses=None, write_accesses=None, preserves_index=False):
         counters['statement'] += 1
         sid = _hid(f"{iid}|{kind}|{counters['statement']}")
         payload = {'reads': sorted(reads), 'writes': sorted(writes), 'controls': [sorted(c) for c in controls]}
         if extra: payload['port'] = extra
         if array_accesses: payload['arrayReads'] = array_accesses
         if control_accesses: payload['arrayControls'] = control_accesses
+        if write_accesses: payload['arrayWrites'] = write_accesses
         if preserves_index: payload['arrayPort'] = True
         statement_rows.append((sid, owner, tid, kind, child, port, encode(payload)))
         seen = set()
@@ -324,12 +353,13 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
         if progress and done % 2000 == 0: progress('trace', 70 + int(25 * done / total), f'建立静态 driver/load 图 {done}/{total}')
         iid, mapping = ctx['id'], ctx['vars']
         template = module_template(ctx)
-        for tid, kind, reads, writes, controls, accesses, control_accesses in template['statements']:
+        for tid, kind, reads, writes, controls, accesses, control_accesses, write_accesses in template['statements']:
             r = {mapping[a] for a in reads}
             w = {mapping[a] for a in writes}
             owner = next((symbol_info[s][0] for s in sorted(w | r) if s in symbol_info), iid)
             emit(iid, owner, tid, kind, r, w, [{mapping[a] for a in c} for c in controls],
-                 array_accesses=rebind_accesses(accesses, mapping), control_accesses=rebind_accesses(control_accesses, mapping))
+                 array_accesses=rebind_accesses(accesses, mapping), control_accesses=rebind_accesses(control_accesses, mapping),
+                 write_accesses=rebind_accesses(write_accesses, mapping))
         for call in template['calls']:
             p = call['location']
             data = {'id': digest([iid, p, call['name'], 'call'])[:24], 'instance': iid, **call}
@@ -337,7 +367,7 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
             call_rows.append((data['id'], iid, p['file'], p['line'], p['column'], p['endColumn'], encode(data)))
         for cell, child_id in ctx['cells']:
             child = contexts[child_id]
-            for tid, port, target_addr, direction, parent_addrs, connections, accesses, preserves_index in cell_template(cell, ctx, template):
+            for tid, port, target_addr, direction, parent_addrs, connections, accesses, write_accesses, preserves_index in cell_template(cell, ctx, template):
                 target = child['vars'].get(target_addr)
                 if not target: continue
                 parent_symbols = {mapping[a] for a in parent_addrs}
@@ -347,7 +377,8 @@ def build_trace(conn, contexts, nodes, loc, token_loc, walk, digest, encode, sym
                 extra = {'parent': iid, 'child': child_id,
                          'connections': [{'symbol': mapping[a], 'location': p} for a, p in connections]}
                 emit(iid, iid, tid, 'PORT', reads, writes, (), child_id, port, extra,
-                     array_accesses=rebind_accesses(accesses, mapping), preserves_index=preserves_index)
+                     array_accesses=rebind_accesses(accesses, mapping), write_accesses=rebind_accesses(write_accesses, mapping),
+                     preserves_index=preserves_index)
         flush()
     flush(True)
     return {'statementCount': counters['statement'], 'edgeCount': counters['edges'],
@@ -383,7 +414,7 @@ class StatementLoader:
                 'text': tpl.get('text', ''), 'reads': dynamic['reads'], 'writes': dynamic['writes'],
                 'controls': controls, 'expression': expression, 'boundaries': tpl.get('boundaries', []),
                 'semantics': 'static-candidate',
-                **{key: dynamic[key] for key in ('arrayReads', 'arrayControls', 'arrayPort') if key in dynamic}}
+                **{key: dynamic[key] for key in ('arrayReads', 'arrayControls', 'arrayWrites', 'arrayPort') if key in dynamic}}
 
 
 def trace_query(conn, symbol, direction='drivers', depth=4, budget=100, controls=True, direct=False, indices=None):
@@ -391,17 +422,42 @@ def trace_query(conn, symbol, direction='drivers', depth=4, budget=100, controls
     depth = max(1, min(int(depth), 32)); budget = max(1, min(int(budget), 1000))
     lookup, other = ('target', 'source') if direction == 'drivers' else ('source', 'target')
     load = StatementLoader(conn)
-    root_ranges = []
-    if direction == 'loads' and (direct or indices is not None):
-        row = conn.execute('select payload from symbols where id=?', (symbol,)).fetchone()
-        if row: root_ranges = json.loads(row[0]).get('arrayRanges', [])
+    ranges_cache = {}
+    def array_descriptor(sid):
+        if sid not in ranges_cache:
+            row = conn.execute('select name,payload from symbols where id=?', (sid,)).fetchone()
+            ranges_cache[sid] = (row[0], json.loads(row[1]).get('arrayRanges', [])) if row else ('', [])
+        return ranges_cache[sid]
+
+    def writes_for(statement, sid):
+        if sid in statement.get('arrayWrites', {}):
+            return statement['arrayWrites'][sid]
+        # Offline indexes already contain the elaborated lvalue expression.
+        name, ranges = array_descriptor(sid)
+        if not ranges: return [[]]
+        expression = statement.get('expression') or {}
+        if statement.get('kind') == 'PORT':
+            if expression.get('direction') != 'OUTPUT' or any('instance array' in issue for issue in statement['boundaries']):
+                return [[]]
+            tree = expression.get('value', [])
+        else:
+            tree = expression.get('lhsp', [])
+        # A saved expression identifies variables by name. Ambiguous names
+        # in concatenated writes must remain conservative.
+        if sum(array_descriptor(w)[0] == name for w in statement['writes']) != 1:
+            return [[]]
+        accesses = {}
+        array_writes(tree, 'name', {name: ranges}, accesses)
+        return accesses.get(name, [[]])
+
+    root_ranges = array_descriptor(symbol)[1] if indices or (direction == 'loads' and direct) else []
     positions = None
     if root_ranges and isinstance(indices, list) and 0 < len(indices) <= len(root_ranges):
         if all(type(i) is int and min(a, b) <= i <= max(a, b) for i, (a, b) in zip(indices, root_ranges)):
             positions = tuple(abs(i - a) for i, (a, _) in zip(indices, root_ranges))
     queue = deque([(symbol, 0, (symbol,), positions)]); visited = set(); edges = []; edge_ids = set()
     statements = {}; found = {symbol}; truncated = False; cycles = []
-    if direct and not (root_ranges and controls):
+    if direct and not (direction == 'loads' and root_ranges and controls):
         kinds = " and kind in ('data','port','read')"
     else:
         kinds = "" if controls else " and kind!='control'"
@@ -417,7 +473,10 @@ def trace_query(conn, symbol, direction='drivers', depth=4, budget=100, controls
             statement = statements.get(sid)
             if selected is not None:
                 if statement is None: statement = load(sid)
-                accesses = statement.get('arrayControls' if item['kind'] == 'control' else 'arrayReads', {}).get(current, [[]])
+                if direction == 'drivers':
+                    accesses = writes_for(statement, current)
+                else:
+                    accesses = statement.get('arrayControls' if item['kind'] == 'control' else 'arrayReads', {}).get(current, [[]])
                 matching = [access for access in accesses if all(a is None or a == b for a, b in zip(access, selected))]
                 if not matching: continue
                 if any(None in access[:len(selected)] for access in matching): item['arrayAccess'] = 'dynamic'

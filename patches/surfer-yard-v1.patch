@@ -4,7 +4,7 @@ index 3f06c64..103eac4 100644
 +++ b/default_config.toml
 @@ -16,7 +16,7 @@ show_space = true
  show_unit = true
- 
+
  [layout]
 -show_hierarchy = true
 +show_hierarchy = false
@@ -12,10 +12,21 @@ index 3f06c64..103eac4 100644
  show_toolbar = true
  show_ticks = true
 diff --git a/libsurfer/src/displayed_item.rs b/libsurfer/src/displayed_item.rs
-index 4d643a9..021d1bd 100644
+index 4d643a9..4a13dd6 100644
 --- a/libsurfer/src/displayed_item.rs
 +++ b/libsurfer/src/displayed_item.rs
-@@ -15,7 +15,7 @@ use crate::wave_container::VariableMeta;
+@@ -8,14 +8,17 @@ use serde::{Deserialize, Serialize};
+ use std::sync::Arc;
+
+ use crate::analog_signal_cache::AnalogCacheEntry;
+-use surfer_translation_types::VariableInfo;
++use surfer_translation_types::{
++    SubFieldFlatTranslationResult, TranslatedValue, VariableEncoding, VariableInfo, VariableValue,
++    extend_string, kind_for_binary_representation,
++};
+
+ use crate::translation::DynTranslator;
+ use crate::wave_container::VariableMeta;
 
  use crate::config::SurferConfig;
  use crate::transaction_container::TransactionStreamRef;
@@ -24,10 +35,70 @@ index 4d643a9..021d1bd 100644
  use crate::{
      marker::DEFAULT_MARKER_NAME, time::DEFAULT_TIMELINE_NAME, variable_name_type::VariableNameType,
  };
-@@ -191,6 +191,47 @@ pub struct DisplayedVariable {
+@@ -175,6 +178,8 @@ pub struct DisplayedVariable {
+     pub variable_ref: VariableRef,
+     #[serde(skip)]
+     pub info: VariableInfo,
++    #[serde(skip)]
++    pub yard_bit_range: Option<(i64, i64)>,
+     pub color: Option<String>,
+     pub background_color: Option<String>,
+     pub display_name: String,
+@@ -191,6 +196,98 @@ pub struct DisplayedVariable {
  }
 
  impl DisplayedVariable {
++    pub(crate) fn yard_bit_range(meta: &VariableMeta, info: &VariableInfo) -> Option<(i64, i64)> {
++        let width = i64::from(meta.num_bits?);
++        if !matches!(meta.encoding, VariableEncoding::BitVector)
++            || !matches!(info, VariableInfo::Bits)
++            || width < 2
++        {
++            return None;
++        }
++        Some(meta.index.filter(|range| range.msb.abs_diff(range.lsb) == (width - 1) as u64)
++            .map_or((width - 1, 0), |range| (range.msb, range.lsb)))
++    }
++
++    pub(crate) fn yard_expandable_bits(&self) -> Option<(i64, i64)> {
++        self.yard_bit_range.filter(|_| self.analog.is_none())
++    }
++
++    pub(crate) fn yard_bit_indices(&self) -> impl Iterator<Item = i64> {
++        self.yard_expandable_bits()
++            .filter(|_| self.unfolded_fields.contains(&Vec::<String>::new()))
++            .into_iter()
++            .flat_map(|(left, right)| {
++                let step = if left <= right { 1 } else { -1 };
++                (0..=left.abs_diff(right)).map(move |offset| left + offset as i64 * step)
++            })
++    }
++
++    pub(crate) fn yard_bits(value: &VariableValue, width: u32) -> String {
++        let raw = match value {
++            VariableValue::BigUint(value) => value.to_str_radix(2),
++            VariableValue::String(bits) => bits.clone(),
++        };
++        format!("{}{raw}", extend_string(&raw, width))
++    }
++
++    pub(crate) fn yard_bit_field(index: i64, bit: char) -> SubFieldFlatTranslationResult {
++        let value = bit.to_string();
++        SubFieldFlatTranslationResult {
++            names: vec![format!("[{index}]")],
++            value: Some(TranslatedValue { kind: kind_for_binary_representation(&value), value }),
++        }
++    }
++
++    pub(crate) fn yard_bit_value(&self, field: &[String], value: &VariableValue) -> Option<String> {
++        let [name] = field else { return None; };
++        let (left, right) = self.yard_expandable_bits()?;
++        let index = name.strip_prefix('[')?.strip_suffix(']')?.parse::<i64>().ok()?;
++        if index < left.min(right) || index > left.max(right) { return None; }
++        let bits = Self::yard_bits(value, (left.abs_diff(right) + 1) as u32);
++        bits.chars().nth(left.abs_diff(index) as usize).map(|bit| bit.to_string())
++    }
++
 +    fn waveform_label(&self) -> String {
 +        if let Some(name) = &self.manual_name {
 +            return name.clone();
@@ -72,7 +143,15 @@ index 4d643a9..021d1bd 100644
      /// Toggle whether `field` (a compound subfield's path) is expanded.
      pub fn toggle_field_fold(&mut self, field: Vec<String>) {
          if !self.unfolded_fields.remove(&field) {
-@@ -432,11 +473,7 @@ impl DisplayedItem {
+@@ -334,6 +431,7 @@ impl DisplayedPlaceholder {
+         DisplayedVariable {
+             variable_ref: updated_variable_ref,
+             info: variable_info,
++            yard_bit_range: None,
+             color: self.color,
+             background_color: self.background_color,
+             display_name: self.display_name,
+@@ -432,11 +530,7 @@ impl DisplayedItem {
      #[must_use]
      pub fn name(&self) -> String {
          match self {
@@ -86,13 +165,60 @@ index 4d643a9..021d1bd 100644
                  .name
                  .as_ref()
 diff --git a/libsurfer/src/drawing_canvas.rs b/libsurfer/src/drawing_canvas.rs
-index 530269d..f664e59 100644
+index 530269d..51ebd22 100644
 --- a/libsurfer/src/drawing_canvas.rs
 +++ b/libsurfer/src/drawing_canvas.rs
-@@ -784,14 +784,36 @@ impl SystemState {
+@@ -40,6 +40,8 @@ use crate::{
+     displayed_item::DisplayedItem,
+ };
+
++const YARD_TRACE_STROKE_SCALE: f32 = 0.55;
++
+ pub struct DrawnRegion {
+     pub inner: Option<TranslatedValue>,
+     /// True if a transition should be drawn even if there is no change in the value
+@@ -225,6 +227,7 @@ fn variable_digital_draw_commands(
+     let mut local_commands: HashMap<Vec<String>, DigitalDrawingCommands> = HashMap::new();
+
+     let mut prev_values = HashMap::new();
++    let bit_indices: Vec<_> = displayed_variable.yard_bit_indices().collect();
+
+     // In order to insert a final draw command at the end of a trace,
+     // we need to know if this is the last timestamp to draw
+@@ -293,17 +296,27 @@ fn variable_digital_draw_commands(
+             }
+         };
+
+-        let fields = translation_result.format_flat(
++        let mut fields = translation_result.format_flat(
+             &displayed_variable.format,
+             &displayed_variable.field_formats,
+             translators,
+         );
++        if !bit_indices.is_empty() {
++            let bits = DisplayedVariable::yard_bits(&val, meta.num_bits.unwrap_or_default());
++            fields.extend(bit_indices.iter().copied().zip(bits.chars())
++                .map(|(index, bit)| DisplayedVariable::yard_bit_field(index, bit)));
++        }
+
+         let trace_value = TraceValue::from_value(&val, meta.num_bits, trace_style);
+
+         for SubFieldFlatTranslationResult { names, value } in fields {
+             let entry = local_commands.entry(names.clone()).or_insert_with(|| {
+-                DigitalDrawingCommands::new_from_variable_info(info.get_subinfo(&names))
++                let info = if !names.is_empty() && !bit_indices.is_empty() {
++                    &VariableInfo::Bool
++                } else {
++                    info.get_subinfo(&names)
++                };
++                DigitalDrawingCommands::new_from_variable_info(info)
+             });
+
+             let prev = prev_values.get(&names);
+@@ -784,14 +797,36 @@ impl SystemState {
              None
          };
- 
+
 -        // Handle cursor
 +        // Handle cursor. Yard: snap against canonical row geometry (first row at
 +        // y = 0); the raw canvas y missed the row, so edges never snapped.
@@ -109,7 +235,7 @@ index 530269d..f664e59 100644
          {
              msgs.push(Message::CursorSet(snap_point));
          }
- 
+
 +        // Yard: double-clicking a signal row (typically on an edge) asks the host
 +        // to reveal that signal in source. The time is snapped like the cursor.
 +        // Row geometry is canonical (first row at y = 0), so remove the timeline
@@ -129,27 +255,215 @@ index 530269d..f664e59 100644
          // Draw background
          painter.rect_filled(
              response.rect,
+@@ -1027,7 +1062,7 @@ impl SystemState {
+                         } else {
+                             FocusHighlight::Off
+                         };
+-                        let line_width = if matches!(
++                        let line_width = YARD_TRACE_STROKE_SCALE * if matches!(
+                             focus_highlight,
+                             FocusHighlight::LineWidth | FocusHighlight::LineWidthAndBrightnessShift
+                         ) {
+@@ -1464,11 +1499,11 @@ impl SystemState {
+                 TraceValue::AllOnes => {
+                     let stroke_thick = Stroke {
+                         color,
+-                        width: self.user.config.theme.thick_linewidth,
++                        width: YARD_TRACE_STROKE_SCALE * self.user.config.theme.thick_linewidth,
+                     };
+                     let stroke = Stroke {
+                         color,
+-                        width: self.user.config.theme.linewidth,
++                        width: line_width,
+                     };
+                     ctx.painter
+                         .add(PathShape::line(points[0..4].to_vec(), stroke_thick));
+@@ -1478,7 +1513,7 @@ impl SystemState {
+                 TraceValue::AllZeros => {
+                     let stroke_thick = Stroke {
+                         color,
+-                        width: self.user.config.theme.linewidth,
++                        width: line_width,
+                     };
+                     ctx.painter
+                         .add(PathShape::line(points[3..7].to_vec(), stroke_thick));
+@@ -1486,7 +1521,7 @@ impl SystemState {
+                 TraceValue::AllZerosThick => {
+                     let stroke_thick = Stroke {
+                         color,
+-                        width: self.user.config.theme.thick_linewidth,
++                        width: YARD_TRACE_STROKE_SCALE * self.user.config.theme.thick_linewidth,
+                     };
+                     ctx.painter
+                         .add(PathShape::line(points[3..7].to_vec(), stroke_thick));
+diff --git a/libsurfer/src/lib.rs b/libsurfer/src/lib.rs
+index 769e3b9..8b2f470 100644
+--- a/libsurfer/src/lib.rs
++++ b/libsurfer/src/lib.rs
+@@ -892,6 +892,7 @@ impl SystemState {
+                             let new_info = translator.variable_info(&meta).unwrap();
+
+                             variable.format = Some(format.clone());
++                            variable.yard_bit_range = DisplayedVariable::yard_bit_range(&meta, &new_info);
+                             variable.info = new_info;
+
+                             variable.downgrade_type_limits_if_unsupported(translator, &meta);
 diff --git a/libsurfer/src/view.rs b/libsurfer/src/view.rs
-index 7e5b47f..4173d02 100644
+index 7e5b47f..1a4680a 100644
 --- a/libsurfer/src/view.rs
 +++ b/libsurfer/src/view.rs
 @@ -83,6 +83,8 @@ impl DrawConfig {
  }
- 
+
  impl eframe::App for SystemState {
 +    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
 +
      fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
          #[cfg(feature = "performance_plot")]
          self.timing.borrow_mut().start_frame();
+@@ -742,17 +744,36 @@ impl SystemState {
+         &self,
+         item_ref: DisplayedItemRef,
+         field: &FieldRef,
+-        info: &VariableInfo,
+-        unfolded_fields: &AHashSet<Vec<String>>,
++        variable: &DisplayedVariable,
+     ) -> Rc<Vec<VariableFieldRow>> {
+-        let signature = Self::unfolded_fields_signature(unfolded_fields);
++        let unfolded_fields = &variable.unfolded_fields;
++        let bit_range = variable.yard_expandable_bits();
++        let mut hasher = AHasher::default();
++        Self::unfolded_fields_signature(unfolded_fields).hash(&mut hasher);
++        bit_range.hash(&mut hasher);
++        let signature = hasher.finish();
+         if let Some((cached_signature, rows)) = self.flattened_rows_cache.borrow().get(&item_ref)
+             && *cached_signature == signature
+         {
+             return Rc::clone(rows);
+         }
+         let mut rows = Vec::new();
+-        Self::flatten_variable_rows(unfolded_fields, field, info, 0, &mut rows);
++        if bit_range.is_some() {
++            rows.push(VariableFieldRow {
++                field: field.clone(),
++                depth: 0,
++                is_compound: false,
++                has_children: true,
++                unfolded: unfolded_fields.contains(&field.field),
++            });
++            rows.extend(variable.yard_bit_indices().map(|index| {
++                let mut field = field.clone();
++                field.field.push(format!("[{index}]"));
++                VariableFieldRow { field, depth: 1, is_compound: false, has_children: false, unfolded: false }
++            }));
++        } else {
++            Self::flatten_variable_rows(unfolded_fields, field, &variable.info, 0, &mut rows);
++        }
+         let rows = Rc::new(rows);
+         self.flattened_rows_cache
+             .borrow_mut()
+@@ -781,8 +802,7 @@ impl SystemState {
+                     let rows = self.flattened_variable_rows(
+                         item_ref,
+                         &field,
+-                        &displayed_variable.info,
+-                        &displayed_variable.unfolded_fields,
++                        displayed_variable,
+                     );
+                     for row in rows.iter() {
+                         let top = y;
+@@ -870,6 +890,7 @@ impl SystemState {
+             match waves.displayed_items.get(&info.node.item_ref) {
+                 Some(DisplayedItem::Variable(v)) => {
+                     v.height_scaling_factor.map(f32::to_bits).hash(&mut hasher);
++                    v.yard_expandable_bits().hash(&mut hasher);
+                     Self::unfolded_fields_signature(&v.unfolded_fields).hash(&mut hasher);
+                 }
+                 Some(DisplayedItem::Placeholder(p)) => {
+@@ -1115,8 +1136,7 @@ impl SystemState {
+                             displayed_item,
+                             item_ref,
+                             &FieldRef::without_fields(displayed_variable.variable_ref.clone()),
+-                            &displayed_variable.info,
+-                            &displayed_variable.unfolded_fields,
++                            displayed_variable,
+                             &item_rows,
+                             start_y,
+                             row_ui,
+@@ -1280,8 +1300,7 @@ impl SystemState {
+         displayed_item: &DisplayedItem,
+         displayed_id: DisplayedItemRef,
+         field: &FieldRef,
+-        info: &VariableInfo,
+-        unfolded_fields: &AHashSet<Vec<String>>,
++        variable: &DisplayedVariable,
+         item_rows: &[&ItemDrawingInfo],
+         start_y: f32,
+         ui: &mut Ui,
+@@ -1291,7 +1310,7 @@ impl SystemState {
+         let wave_top_padding = self.user.config.layout.waveforms_gap;
+         // Row positions are already known (see `compute_item_drawing_infos`); only the
+         // per-row shape (depth/is_compound/...) is looked up here, from the same cache.
+-        let rows = self.flattened_variable_rows(displayed_id, field, info, unfolded_fields);
++        let rows = self.flattened_variable_rows(displayed_id, field, variable);
+         // `item_rows` holds offset-free positions; translate the clip rect into that same
+         // space instead, so visibility is checked against the raw cached values.
+         let clip = ui.clip_rect();
+@@ -1323,7 +1342,7 @@ impl SystemState {
+                 Self::enforce_stable_row_widget_expansion(&mut row_ui);
+                 row_ui.add_space(10.0 * row.depth as f32);
+
+-                if row.is_compound {
++                if row.is_compound || row.has_children {
+                     let icon_response =
+                         self.hierarchy_icon(&mut row_ui, row.has_children, row.unfolded, alignment);
+                     if icon_response.clicked() {
+@@ -1350,6 +1369,10 @@ impl SystemState {
+                     })
+                     .inner;
+
++                if row.has_children && label_response.double_clicked_by(egui::PointerButton::Primary) {
++                    msgs.push(Message::ToggleVariableFieldFold(displayed_id, row.field.field.clone()));
++                }
++
+                 // Compound header rows aren't draggable variables themselves.
+                 if !row.is_compound {
+                     self.draw_drag_source(msgs, vidx, &label_response, ui.input(|e| e.modifiers));
+@@ -1937,6 +1960,9 @@ impl SystemState {
+         meta: &VariableMeta,
+         val: &VariableValue,
+     ) -> Option<String> {
++        if !displayed_field_ref.field.is_empty() && displayed_variable.yard_expandable_bits().is_some() {
++            return displayed_variable.yard_bit_value(&displayed_field_ref.field, val);
++        }
+         let translated = translator.translate(meta, val).ok()?;
+         let fields = translated.format_flat(
+             &displayed_variable.format,
 diff --git a/libsurfer/src/wasm_api.rs b/libsurfer/src/wasm_api.rs
-index 49b8317..5c5b7e1 100644
+index 49b8317..8117a5c 100644
 --- a/libsurfer/src/wasm_api.rs
 +++ b/libsurfer/src/wasm_api.rs
-@@ -36,6 +36,18 @@ use crate::wave_source::CxxrtlKind;
+@@ -5,7 +5,8 @@ use std::collections::VecDeque;
+ use std::sync::{Arc, LazyLock};
+
+ use futures::executor::block_on;
+-use num::BigInt;
++use num::{BigInt, BigUint};
++use surfer_translation_types::{VariableEncoding, VariableValue};
+ use tokio::sync::Mutex;
+ use tracing::{error, warn};
+ #[cfg(target_arch = "wasm32")]
+@@ -30,12 +31,24 @@ use crate::graphics::GraphicsY;
+ use crate::setup_custom_font;
+ use crate::wasm_panic;
+ #[cfg(target_arch = "wasm32")]
+-use crate::wave_container::VariableRefExt;
++use crate::wave_container::{VariableRef, VariableRefExt, WaveContainer};
+ use crate::wave_source::CxxrtlKind;
+
  pub(crate) static MESSAGE_QUEUE: LazyLock<Mutex<Vec<Message>>> =
      LazyLock::new(|| Mutex::new(vec![]));
- 
+
 +/// Yard: last primary double-click on a waveform row (sequence, variable path, edge-snapped time).
 +/// The host polls it through `yard_snapshot`; Surfer behaviour is otherwise unchanged.
 +pub(crate) static YARD_ACTIVATION: std::sync::Mutex<Option<(u64, Vec<String>, String)>> =
@@ -164,11 +478,20 @@ index 49b8317..5c5b7e1 100644
 +
  static QUERY_QUEUE: LazyLock<tokio::sync::Mutex<VecDeque<Callback>>> =
      LazyLock::new(|| tokio::sync::Mutex::new(VecDeque::new()));
- 
-@@ -79,6 +91,30 @@ impl WebHandle {
+
+@@ -47,7 +60,7 @@ pub(crate) static CXXRTL_CS_HANDLER: LazyLock<GlobalChannelTx<String>> =
+     LazyLock::new(GlobalChannelTx::new);
+
+ struct Callback {
+-    function: Box<dyn FnOnce(&SystemState) + Send + Sync>,
++    function: Box<dyn FnOnce(&mut SystemState) + Send + Sync>,
+     executed: tokio::sync::oneshot::Sender<()>,
+ }
+
+@@ -79,6 +92,30 @@ impl WebHandle {
          }
      }
- 
+
 +    #[wasm_bindgen]
 +    pub fn yard_health(&self) -> String {
 +        format!("panicked={} {:?}", self.runner.has_panicked(), self.runner.panic_summary())
@@ -196,7 +519,16 @@ index 49b8317..5c5b7e1 100644
      /// Call this once from JavaScript to start your app.
      #[wasm_bindgen]
      pub async fn start(
-@@ -372,3 +408,71 @@ fn vcd_from_url() -> UrlArgs {
+@@ -215,7 +252,7 @@ pub async fn draw_text_arrow(
+ }
+
+ async fn perform_query<T>(
+-    query: Box<dyn FnOnce(&SystemState) -> Option<T> + Send + Sync>,
++    query: Box<dyn FnOnce(&mut SystemState) -> Option<T> + Send + Sync>,
+ ) -> Option<T>
+ where
+     T: Clone + Send + Sync + 'static,
+@@ -372,3 +409,143 @@ fn vcd_from_url() -> UrlArgs {
              .and_then(|p| p.get("startup_commands")),
      }
  }
@@ -213,13 +545,17 @@ index 49b8317..5c5b7e1 100644
 +            .and_then(|item| if let DisplayedItem::Variable(v) = item { Some(v.variable_ref.full_path()) } else { None });
 +        let displayed: Vec<_> = waves.items_tree.iter_visible().filter_map(|node| {
 +            if let Some(item @ DisplayedItem::Variable(v)) = waves.displayed_items.get(&node.item_ref) {
-+                Some(serde_json::json!({"id":node.item_ref.0,"path":v.variable_ref.full_path(),"label":item.name()}))
++                let bits: Vec<_> = v.yard_bit_indices().collect();
++                Some(serde_json::json!({"id":node.item_ref.0,"path":v.variable_ref.full_path(),
++                    "label":item.name(),"bits":bits}))
 +            } else { None }
 +        }).collect();
 +        let variables = if include_variables {
 +            container.variables().iter().map(|v| {
 +                let meta = container.variable_meta(v).ok();
-+                serde_json::json!({"path":v.full_path(),"width":meta.and_then(|m| m.num_bits),"signal":format!("{:?}",container.signal_id(v).ok())})
++                serde_json::json!({"path":v.full_path(),"width":meta.as_ref().and_then(|m| m.num_bits),
++                    "range":meta.and_then(|m| m.index).map(|r| [r.msb, r.lsb]),
++                    "signal":format!("{:?}",container.signal_id(v).ok())})
 +            }).collect::<Vec<_>>()
 +        } else { vec![] };
 +        Some(serde_json::json!({"version":1,"loaded":container.is_fully_loaded(),
@@ -234,13 +570,81 @@ index 49b8317..5c5b7e1 100644
 +    })).await
 +}
 +
++#[derive(serde::Deserialize)]
++struct YardValuesRequest {
++    tick: String,
++    paths: Vec<Vec<String>>,
++}
++
++#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
++pub async fn yard_values(request: String) -> Result<String, JsError> {
++    let request: YardValuesRequest = serde_json::from_str(&request)?;
++    let tick = BigUint::from(request.tick.parse::<u64>()?);
++    if request.paths.len() > 128 {
++        return Err(JsError::new("Expected at most 128 waveform paths"));
++    }
++    perform_query(Box::new(move |state| {
++        let container = state.user.waves.as_mut()?.inner.as_waves_mut()?;
++        let mut missing = Vec::new();
++        let values: Vec<_> = request
++            .paths
++            .iter()
++            .map(|path| {
++                if path.is_empty() {
++                    return None;
++                }
++                let parts: Vec<_> = path.iter().map(String::as_str).collect();
++                let reference = VariableRef::from_strs(&parts);
++                let variable = container.update_variable_ref(&reference).or_else(|| {
++                    // VCD can represent a one-bit array element as an indexed variable.
++                    let indexed = VariableRef::new(reference.path, reference.name);
++                    indexed.index.and_then(|_| container.update_variable_ref(&indexed))
++                }).or_else(|| {
++                    if let WaveContainer::Wellen(wellen) = &*container {
++                        wellen.yard_catalog_variable(path)
++                    } else { None }
++                })?;
++                let meta = container.variable_meta(&variable).ok()?;
++                if !matches!(meta.encoding, VariableEncoding::BitVector) || meta.is_event() {
++                    return None;
++                }
++                let width = meta.num_bits?;
++                match container.query_variable(&variable, &tick).ok()? {
++                    None => {
++                        missing.push(variable);
++                        Some(serde_json::json!({"pending": true}))
++                    }
++                    Some(result) => result.current.map(|(_, value)| {
++                        let text = match value {
++                            VariableValue::BigUint(value) if width == 1 => value.to_string(),
++                            VariableValue::BigUint(value) => {
++                                let digits = width.div_ceil(4) as usize;
++                                format!("0x{value:0digits$X}")
++                            }
++                            VariableValue::String(bits) if width == 1 => bits.to_ascii_uppercase(),
++                            VariableValue::String(bits) => format!("0b{}", bits.to_ascii_uppercase()),
++                        };
++                        serde_json::json!({"value": text})
++                    }),
++                }
++            })
++            .collect();
++        if let Some(command) = container.load_variables(missing.iter()).ok().flatten() {
++            state.load_variables(command);
++        }
++        Some(serde_json::to_string(&values).unwrap())
++    }))
++    .await
++    .ok_or_else(|| JsError::new("No active waveform"))
++}
++
 +#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
 +pub async fn yard_command(request: String) -> Result<(), JsError> {
 +    let value: serde_json::Value = serde_json::from_str(&request)?;
 +    let action = value["action"].as_str().unwrap_or("").to_string();
 +    if action == "cursor" {
 +        let tick = value["tick"].as_str().ok_or_else(|| JsError::new("tick must be a decimal string"))?;
-+        let time: BigInt = tick.parse().map_err(|_| JsError::new("invalid integer tick"))?;
++        let time = BigInt::from(tick.parse::<u64>().map_err(|_| JsError::new("invalid integer tick"))?);
 +        MESSAGE_QUEUE.lock().await.push(Message::CursorSet(time));
 +    } else if action == "viewport" {
 +        let start: BigInt = value["start"].as_str().unwrap_or("").parse().map_err(|_| JsError::new("invalid start"))?;
@@ -268,3 +672,59 @@ index 49b8317..5c5b7e1 100644
 +    try_repaint();
 +    Ok(())
 +}
+diff --git a/libsurfer/src/wave_data.rs b/libsurfer/src/wave_data.rs
+index 7df7c97..7ab19a2 100644
+--- a/libsurfer/src/wave_data.rs
++++ b/libsurfer/src/wave_data.rs
+@@ -322,10 +322,12 @@ impl WaveData {
+                 });
+             let info = translator.variable_info(&meta).ok();
+
++            displayed_variable.yard_bit_range = info.as_ref().and_then(|info| DisplayedVariable::yard_bit_range(&meta, info));
+             match info {
+-                Some(info) => displayed_variable
+-                    .field_formats
+-                    .retain(|ff| info.has_subpath(&ff.field)),
++                Some(info) => {
++                    displayed_variable.field_formats.retain(|ff| info.has_subpath(&ff.field));
++                    displayed_variable.info = info;
++                }
+                 _ => displayed_variable.field_formats.clear(),
+             }
+
+@@ -546,6 +548,7 @@ impl WaveData {
+
+             let new_variable = DisplayedItem::Variable(DisplayedVariable {
+                 variable_ref: variable.clone(),
++                yard_bit_range: DisplayedVariable::yard_bit_range(&meta, &info),
+                 info,
+                 color: None,
+                 background_color: None,
+diff --git a/libsurfer/src/wellen.rs b/libsurfer/src/wellen.rs
+index 2ffc2c7..681a999 100644
+--- a/libsurfer/src/wellen.rs
++++ b/libsurfer/src/wellen.rs
+@@ -289,6 +289,14 @@ impl WellenContainer {
+         self.varrefs.clone()
+     }
+
++    // The catalog flattens escaped names containing dots. Hierarchy lookup
++    // cannot split them back into the correct scope and leaf. Use the same
++    // reference as the displayed waveform in that case.
++    pub(crate) fn yard_catalog_variable(&self, path: &[String]) -> Option<VariableRef> {
++        let (leaf, scope) = path.split_last()?;
++        self.varrefs.iter().find(|r| r.name == *leaf && r.path.strs() == scope).cloned()
++    }
++
+     pub fn variables_in_scope(&self, scope_ref: &ScopeRef) -> Vec<VariableRef> {
+         let h = &self.hierarchy;
+         // special case of an empty scope means that we want to variables that are part of the toplevel
+@@ -565,7 +573,7 @@ impl WellenContainer {
+     }
+
+     fn time_to_time_table_idx(&self, time: &BigUint) -> Option<TimeTableIdx> {
+-        let time: Time = time.to_u64().expect("unsupported time!");
++        let time: Time = time.to_u64()?;
+         let table = &self.time_table;
+         if table.is_empty() || table[0] > time {
+             None

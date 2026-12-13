@@ -13,7 +13,7 @@
 | 展开实例与源码位置 | `scripts/yard.py`、`src/main.ts` | 重复实例、参数、generate、实例数组、词法 token 位置 |
 | Monaco 只读源码、定义与实例位置 | `src/main.ts` | UI 源码点击、引用定位、上下文切换 |
 | 真实 FST 与 Surfer 嵌入 | `src/waveform.ts`、`integration/surfer-host.js` | Chromium 中执行实际 WASM；未使用波形 mock |
-| 波形与源码双向联动 | `src/main.ts`、Surfer patch | 点击真实波形画布返回预期实例与源码 |
+| 波形与源码双向联动 | `src/main.ts`、Surfer patch | 单击信号名保留源码位置和追踪进度，双击波形跳转到对应实例的 Driver |
 | 精确时间、保存恢复、重载 | 同上 | 9007199254740993 tick、实例/波形/游标恢复、清理旧显示行 |
 | 缺失/歧义/位宽/构建一致性 | `scripts/yard.py` | 显式状态、sidecar 哈希、外部波形 unverified |
 | 原生桌面入口 | `src-tauri/` | Rust 构建与 macOS app bundle；独立 `tauri://localhost` 应用的本地 FST/绑定/添加信号/整数游标通过 |

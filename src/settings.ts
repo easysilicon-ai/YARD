@@ -7,6 +7,7 @@ export interface YardSettings {
   uiFontSize: number;
   editorFontFamily: string;
   wordWrap: boolean;
+  sourceWaveValues: boolean;
   minimap: boolean;
   surferMenu: boolean;
   surferToolbar: boolean;
@@ -25,6 +26,7 @@ export const DEFAULT_SETTINGS: YardSettings = {
   uiFontSize: 12,
   editorFontFamily: "",
   wordWrap: false,
+  sourceWaveValues: false,
   minimap: false,
   surferMenu: true,
   surferToolbar: true,
@@ -72,6 +74,10 @@ export function normalizeSettings(
       typeof src.wordWrap === "boolean"
         ? src.wordWrap
         : DEFAULT_SETTINGS.wordWrap,
+    sourceWaveValues:
+      typeof src.sourceWaveValues === "boolean"
+        ? src.sourceWaveValues
+        : DEFAULT_SETTINGS.sourceWaveValues,
     minimap:
       typeof src.minimap === "boolean" ? src.minimap : DEFAULT_SETTINGS.minimap,
     surferMenu:

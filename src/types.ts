@@ -35,6 +35,8 @@ export interface SymbolInfo {
   kind: string;
   dtype: string;
   arrayRanges?: [number, number][];
+  packedRanges?: [number, number][];
+  signed?: boolean;
 }
 export interface ParentConnection {
   instance: string;
@@ -63,6 +65,7 @@ export interface Project {
 export interface Wave {
   path: string[];
   width: number | null;
+  range?: [number, number] | null;
   signal?: string;
 }
 export interface WaveIdentity {

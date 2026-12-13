@@ -581,6 +581,69 @@ main {
   flex: 1;
   min-width: 0;
 }
+/* Monaco keeps the taller row for scrolling and hit testing. Place its text
+   in the upper band and use the lower band for the waveform values. */
+.show-source-wave-values .monaco-editor .view-lines .view-line,
+.show-source-wave-values .monaco-editor .margin-view-overlays .line-numbers {
+  line-height: var(--source-code-height) !important;
+}
+.show-source-wave-values .monaco-editor .margin-view-overlays .line-numbers {
+  top: 0;
+  bottom: auto;
+}
+.show-source-wave-values .monaco-editor .margin-view-overlays .cldr {
+  height: var(--source-code-height) !important;
+}
+.show-source-wave-values .monaco-editor .cursors-layer > .cursor {
+  height: var(--source-code-height) !important;
+}
+.source-wave-values {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.source-wave-value {
+  position: absolute;
+  font: 500 var(--source-value-font-size) / var(--source-value-height) monospace;
+  color: var(--fg-accent-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: auto;
+  user-select: none;
+}
+.source-wave-value[data-preview] {
+  color: var(--fg-muted);
+}
+.source-wave-value[data-unknown] {
+  color: var(--fg-warn);
+}
+.source-wave-value:hover {
+  text-decoration: underline;
+}
+.source-wave-tooltip {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  padding: 5px 8px;
+  border: 1px solid var(--border-hover);
+  border-radius: 4px;
+  background: var(--bg-card);
+  color: var(--fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: var(--source-value-font-size) / 1.4 monospace;
+  pointer-events: none;
+}
+#editor:not(.show-source-wave-values) .source-wave-values {
+  display: none;
+}
 #inspector {
   height: 100%;
   background: var(--bg-panel);

@@ -46,15 +46,20 @@ export class Waveform {
     action: string,
     args: Record<string, unknown> = {},
   ): Promise<any> {
-    await Promise.race([
-      this.ready,
-      new Promise((_, reject) =>
-        setTimeout(
-          () => reject(Error("Surfer 启动超时；请检查 WASM 构建")),
-          60000,
-        ),
-      ),
-    ]);
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        this.ready,
+        new Promise((_, reject) => {
+          timeout = setTimeout(
+            () => reject(Error("Surfer 启动超时；请检查 WASM 构建")),
+            60000,
+          );
+        }),
+      ]);
+    } finally {
+      clearTimeout(timeout);
+    }
     const id = ++this.sequence;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {

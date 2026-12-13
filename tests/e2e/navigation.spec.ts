@@ -53,7 +53,7 @@ async function addCount(page: any, name: string) {
     .toBe(true);
 }
 
-test("real FST: source selection, repeated instances, canvas reverse navigation, exact time and session", async ({
+test("real FST: clicking a Surfer signal name preserves source position and instance across session restore", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -84,15 +84,32 @@ test("real FST: source selection, repeated instances, canvas reverse navigation,
   expect(
     await page.evaluate(() => (window as any).yard.currentSymbol.path),
   ).toEqual(["tb", "u1", "count"]);
-  // The waveform is real canvas UI. Click its first signal row after selecting u1 in source.
+  await settle(page);
+  const sourceState = () =>
+    page.evaluate(() => {
+      const { currentFile, currentInstance, currentSymbol, editor } = (
+        window as any
+      ).yard;
+      return {
+        file: currentFile,
+        instance: currentInstance.path,
+        symbol: currentSymbol?.path,
+        selection: editor.getSelection(),
+        scroll: [editor.getScrollTop(), editor.getScrollLeft()],
+      };
+    });
+  const before = await sourceState();
+  await expect
+    .poll(() => page.evaluate(() => (window as any).yard.snapshot.selected))
+    .toEqual(["tb", "u1", "count"]);
+  // The name column focuses the u0 row while the source stays on u1's assignment.
   const frame = page.frames().find((f) => f.url().includes("/surfer/"))!;
   await frame.locator("canvas").click({ position: { x: 50, y: 84 } });
   await expect
-    .poll(() =>
-      page.evaluate(() => (window as any).yard.currentInstance.path.join(".")),
-    )
-    .toBe("tb.u0");
-  await expect(page.locator("#selected-symbol")).toHaveText("count");
+    .poll(() => page.evaluate(() => (window as any).yard.snapshot.selected))
+    .toEqual(["tb", "u0", "count"]);
+  await settle(page);
+  expect(await sourceState()).toEqual(before);
   // Cross the JS Number exact-integer limit without changing the signal selection.
   await page.locator("#cursor").fill("9007199254740993");
   await page.locator("#go-time").click();
@@ -119,6 +136,11 @@ test("real FST: source selection, repeated instances, canvas reverse navigation,
   await expect
     .poll(() => page.evaluate(() => (window as any).yard.snapshot.cursor))
     .toBe("125000");
+  await settle(page);
+  await expect(page.locator("#instance-path")).toHaveText("tb.u1");
+  expect((await sourceState()).selection.positionLineNumber).toBe(
+    before.selection.positionLineNumber,
+  );
   await page.locator("#wave-path").fill(".yard/run/wave.fst");
   await page.locator("#load-wave").click();
   await expect
@@ -157,6 +179,23 @@ test("generate and escaped signal paths map without confusing instances", async 
   expect(
     await page.evaluate(() => (window as any).yard.currentSymbol.path),
   ).toEqual(["tb", "status.ready"]);
+});
+
+test("double-clicking a bus name unfolds its packed bits and folds them again", async ({
+  page,
+}) => {
+  await open(page);
+  await addCount(page, "u0");
+  const canvas = page.frameLocator("iframe").locator("canvas");
+  const bits = () =>
+    page.evaluate(() => (window as any).yard.snapshot.displayed[0]?.bits);
+  await expect.poll(bits).toEqual([]);
+  await canvas.dblclick({ position: { x: 56, y: 84 } });
+  await expect.poll(bits).toEqual([7, 6, 5, 4, 3, 2, 1, 0]);
+  // egui treats consecutive clicks within 600 ms as a single multi-click gesture.
+  await page.waitForTimeout(650);
+  await canvas.dblclick({ position: { x: 56, y: 84 } });
+  await expect.poll(bits).toEqual([]);
 });
 
 test("real SPI and UVM waveform projects load and bind", async ({ page }) => {
@@ -447,12 +486,8 @@ test("M4 progress, cancellation, diagnostics and hierarchy pagination", async ({
 test("complex SoC fixture loads generated hierarchy and internal waveform", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.waitForFunction(() => (window as any).yard !== undefined);
-  await page
-    .locator("#manifest")
-    .fill(resolve("examples/complex_soc/yard.json"));
-  await page.locator("#open").click();
+  await open(page, resolve("examples/complex_soc/yard.json"));
+  await settle(page);
   await expect(page.locator("#project-status")).toContainText(
     "Complex mini SoC",
   );
@@ -531,6 +566,63 @@ test("complex SoC fixture loads generated hierarchy and internal waveform", asyn
     ["[2]", "lane_count[2] [31:0]"],
     ["[3]", "lane_count[3] [31:0]"],
   ]);
+
+  const canvas = page.frameLocator("iframe").locator("canvas");
+  const box = (await canvas.boundingBox())!;
+  // engine_data is the first row, followed by lane_count[0] through [3].
+  await page.evaluate(() => (window as any).yard.editor.focus());
+  await page.keyboard.press("x");
+  await canvas.dblclick({
+    position: { x: Math.round(box.width * 0.65), y: 84 + 4 * 19 },
+  });
+  await expect(page.locator("#instance-path")).toHaveText(
+    "complex_soc_tb.dut.u_telemetry.generated_lanes[3].u_monitor",
+  );
+  await expect(page.locator("#trace-position")).toHaveText("Driver 1/2");
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const { editor } = (window as any).yard;
+        return editor
+          .getModel()
+          .getLineContent(editor.getPosition().lineNumber);
+      }),
+    )
+    .toContain("event_count <=");
+  const driverValue = page.locator(
+    '.source-wave-value[data-signal="event_count"][data-line="15"]',
+  );
+  await expect(driverValue).toHaveAttribute(
+    "aria-label",
+    /generated_lanes\[3\]\.u_monitor\.event_count @ \d+/,
+  );
+  // A name click must also leave an active cross-instance Driver trace intact.
+  await canvas.click({ position: { x: 55, y: 84 } });
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as any).yard.snapshot.selected?.at(-1)),
+    )
+    .toBe("engine_data");
+  await settle(page);
+  await expect(page.locator("#trace-position")).toHaveText("Driver 1/2");
+  await expect(page.locator("#instance-path")).toHaveText(
+    "complex_soc_tb.dut.u_telemetry.generated_lanes[3].u_monitor",
+  );
+  await page.locator("#load-wave").click();
+  await settle(page);
+  await expect(page.locator("#instance-path")).toHaveText(
+    "complex_soc_tb.dut.u_telemetry.generated_lanes[3].u_monitor",
+  );
+  await page.locator("#cursor").fill("35000");
+  await page.locator("#go-time").click();
+  await expect(driverValue).toHaveAttribute(
+    "aria-label",
+    /u_monitor\.event_count @ 35000/,
+  );
+  await expect(page.locator("#trace-position")).toHaveText("Driver 1/2");
+  await page.evaluate(() => (window as any).yard.editor.focus());
+  await page.keyboard.press("x");
+  await telemetry.locator(".instance-label").click();
 
   await page.locator('[data-symbol="lane_total"]').click();
   await settle(page);
