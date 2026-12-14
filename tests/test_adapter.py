@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('yard', ROOT/'scripts/yard.py')
@@ -74,6 +75,9 @@ a = data[0];
         old=self.api('source',id=source)['content']
         (self.root/'counter.sv').write_text('// changed\n'+old)
         self.assertTrue(self.api('source',id=source)['changed'])
+        metadata = self.api('source', id=source, metadataOnly=True)
+        self.assertTrue(metadata['changed'])
+        self.assertNotIn('content', metadata)
         self.assertEqual(self.api('source',id=source)['content'],old)
         rebuilt=yard.build(self.config);self.assertFalse(rebuilt['cacheHit']);self.assertNotEqual(rebuilt['buildId'],self.info['buildId'])
     def test_nested_filelist_and_include_are_dependencies(self):
@@ -114,6 +118,30 @@ a = data[0];
         wave.write_bytes(b'changed');self.assertEqual(yard.wave_info(self.config,wave)['provenance'],'mismatch')
         state={'buildId':self.info['buildId'],'cursor':'9007199254740993','instance':self.info['root']}
         self.api('session_save',session=state);self.assertEqual(self.api('session_load'),state)
+
+    def test_simulation_stamps_only_new_or_changed_dumps(self):
+        run = Path(self.config['cache']) / 'run'
+        run.mkdir(exist_ok=True)
+        old, new, rewritten = (run / name for name in ('old.fst', 'new.fst', 'rewritten.fst'))
+        old.write_bytes(b'unrelated')
+        rewritten.write_bytes(b'old')
+        def simulate(args, cwd, log, **kwargs):
+            if log.name == 'simulation.log':
+                new.write_bytes(b'new')
+                rewritten.write_bytes(b'replaced')
+        with patch.object(yard, 'execute', side_effect=simulate):
+            yard.build(self.config, simulate=True)
+        self.assertFalse(old.with_suffix('.fst.yard.json').exists())
+        self.assertEqual(self.api('wave', path=str(old))['provenance'], 'unverified')
+        info = self.api('wave', path=str(new))
+        self.assertEqual(info['provenance'], 'verified')
+        self.assertEqual(self.api('wave', path=str(rewritten))['runId'], info['runId'])
+        # Replacing a dump can preserve both the length and modification time.
+        replacement = run / 'replacement'
+        replacement.write_bytes(b'bad')
+        shutil.copystat(new, replacement)
+        os.replace(replacement, new)
+        self.assertEqual(self.api('wave', path=str(new))['provenance'], 'mismatch')
 
     def test_instance_array_and_packed_width(self):
         path=self.root/'tb.sv'
@@ -206,6 +234,8 @@ a = data[0];
         self.assertTrue(all(h['definition'] for h in hits))
         scoped=self.api('signal_search',query='tb.u1.cou*')['items']
         self.assertEqual([h['path'] for h in scoped],[['tb','u1','count']])
+        self.assertEqual(self.api('signal_search',query='tb.u.cou*')['items'],[])
+        self.assertEqual(self.api('signal_search',query='tb.u?.cou*')['total'],2)
         self.assertEqual(self.api('signal_search',query='')['items'],[])
         self.assertTrue(any(i['path']==['tb','u0'] for i in self.api('search',query='tb.u0')))
         unit=self.instance(['tb','lanes[1]','unit_counter'])
@@ -233,6 +263,22 @@ a = data[0];
         yard.build(self.config)
         self.assertNotIn('binding',self.api('symbol',id=a['id']) or {})
         self.assertEqual(self.api('wave_lookup',path=['TOP','tb','u0','count']),[])
+
+    def test_independent_wave_bindings_for_concurrent_views(self):
+        count = self.symbol(['tb','u0'], 'count')
+        path = ['TOP','tb','u0','count']
+        for wave, width in [('first', 8), ('second', 12)]:
+            self.api('bind', store=True, bindingHash=None, waveHash=wave,
+                     signals=[{'path': path, 'width': width}])
+        for wave, expected in [('first', 'matched'), ('second', 'width_mismatch')]:
+            symbol = self.api('symbol', id=count['id'], bindingHash=wave)
+            self.assertEqual(symbol['binding']['state'], expected)
+            self.assertEqual(self.api('wave_lookup', path=path, bindingHash=wave),
+                             [count['id']] if expected == 'matched' else [])
+        self.api('bind', store=True, waveHash='legacy', signals=[{'path': path, 'width': 8}])
+        for wave in (None, 'missing'):
+            self.assertNotIn('binding', self.api('symbol', id=count['id'], bindingHash=wave))
+            self.assertEqual(self.api('wave_lookup', path=path, bindingHash=wave), [])
 
     def test_persistent_json_service_handles_multiple_requests(self):
         process=subprocess.Popen(

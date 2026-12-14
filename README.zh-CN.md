@@ -63,7 +63,7 @@ npm run dev                 # 启动本地 Web 工作台：http://127.0.0.1:1420
 
 ### 2. 远端服务器调试（本地零文件 · 无需 X11/VNC）
 
-`design.sqlite`、`bindings.sqlite` 和 `.fst`/`.vcd` 波形文件**只需存在远端 Linux 服务器上**——本地电脑无需拷贝代码或波形、无需装 Verilator/Python/Node，也不用开 X11 或 VNC：
+`design.sqlite`、`bindings-*.sqlite` 和 `.fst`/`.vcd` 波形文件**只需存在远端 Linux 服务器上**——本地电脑无需拷贝代码或波形、无需装 Verilator/Python/Node，也不用开 X11 或 VNC：
 
 ```sh
 # 在存放 design.sqlite 和波形的 Linux 服务器上启动：

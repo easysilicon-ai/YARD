@@ -6,6 +6,8 @@ manifest. Approximate AST columns are anchored back to exact source tokens.
 """
 from __future__ import annotations
 import argparse
+from collections import OrderedDict
+import tempfile
 from contextlib import contextmanager, closing
 try:
     import fcntl
@@ -239,7 +241,7 @@ def manifest(path):
         cache_dir = p.parent
         top_name = None
         try:
-            with closing(sqlite3.connect(p)) as conn:
+            with _open(p, query_only=True) as conn:
                 row = conn.execute('select name from instances where parent is null limit 1').fetchone()
                 if row:
                     top_name = row[0]
@@ -272,7 +274,8 @@ def manifest(path):
     config['db'] = str((cache / 'design.sqlite').resolve())
     return config
 
-_CONNECTIONS = {}
+_CONNECTIONS = OrderedDict()
+_MAX_CONNECTIONS = 8
 
 def _open(path, query_only=False):
     """Reuse SQLite connections inside the long-lived serve process.
@@ -283,8 +286,10 @@ def _open(path, query_only=False):
     identity = (stat.st_ino, stat.st_mtime_ns, bool(query_only))
     cached = _CONNECTIONS.get(str(path))
     if cached and cached[1] == identity:
+        _CONNECTIONS.move_to_end(str(path))
         return cached[0]
     if cached:
+        del _CONNECTIONS[str(path)]
         try: cached[0].close()
         except sqlite3.Error: pass
     conn = sqlite3.connect(path, timeout=30)
@@ -292,6 +297,10 @@ def _open(path, query_only=False):
     if query_only:
         conn.execute('pragma query_only=1')
     conn.execute('pragma cache_size=-65536')
+    # Each cached design or waveform can retain up to 64 MiB of SQLite pages.
+    if len(_CONNECTIONS) >= _MAX_CONNECTIONS:
+        _, (old, _) = _CONNECTIONS.popitem(last=False)
+        old.close()
     _CONNECTIONS[str(path)] = (conn, identity)
     return conn
 
@@ -697,10 +706,16 @@ def build_locked(config, force=False, simulate=False):
         args = [tool, *compile_args(config), *mode, '--trace-fst', '--trace-structs', '--Mdir', str(obj), '-j', '4']
         execute(args, config['root'], cache / 'compile.log', timeout=1200)
         progress('simulate', 90, '运行仿真', log=str(cache / 'simulation.log'))
+        previous = {p: file_identity(p) for p in run.glob('*.fst') if p.is_file()}
         execute([str(obj / ('Vyard_model' if harness else f"V{config['top']}")), *simulation.get('args', [])], run, cache / 'simulation.log', timeout=300)
         with database(config) as conn: build_id = get_meta(conn, 'build')['buildId']
+        run_id = digest([build_id, time.time_ns()])
         for wave in run.glob('*.fst'):
-            wave.with_suffix(wave.suffix + '.yard.json').write_text(encode({'buildId': build_id, 'waveHash': filehash(wave), 'runId': digest([build_id, time.time_ns()])}))
+            if not wave.is_file() or previous.get(wave) == file_identity(wave):
+                continue
+            stamp = {'buildId': build_id, 'waveHash': wave_hash(config, wave), 'runId': run_id}
+            with atomic_output(wave.with_suffix(wave.suffix + '.yard.json')) as tmp:
+                tmp.write_text(encode(stamp))
     progress('complete', 100, '工程已就绪')
     return project_info(config, cache_hit)
 
@@ -790,27 +805,47 @@ def like_pattern(text, contains=True):
     """User wildcards (* ?) become LIKE wildcards; everything else is literal."""
     escaped = text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_').replace('*', '%').replace('?', '_')
     wildcard = '*' in text or '?' in text
-    return escaped if wildcard and not contains else (escaped if wildcard else f'%{escaped}%')
+    return escaped if wildcard or not contains else f'%{escaped}%'
 
-def path_pattern(query):
+def path_pattern(query, *, scope=False):
     """Match a dotted hierarchical query (tb.u0.cou*) against an encoded JSON path."""
-    parts = [like_pattern(part, contains=False) for part in query.split('.')]
-    return '%' + '","'.join(parts) + '%'
+    parts = [like_pattern(encode(part)[1:-1], contains=not scope) for part in query.split('.')]
+    pattern = '","'.join(parts)
+    # Scope components are complete names unless the user types a wildcard.
+    # Scope fragments may appear anywhere along the instance path.
+    return '%"' + pattern + '"%' if scope else '%' + pattern + '%'
+
+@contextmanager
+def atomic_output(path):
+    # Multiple web/desktop processes may publish files into the same cache.
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name + '.', delete=False) as handle:
+        tmp = Path(handle.name)
+    try:
+        yield tmp
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+def file_identity(path):
+    stat = path.stat()
+    return [stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns]
 
 def wave_hash(config, wave):
-    """Hash large waveforms once per (size, mtime); FST files can be many GiB."""
-    stat = wave.stat()
+    """Cache hashes for large dumps, accounting for files replaced with preserved timestamps."""
+    identity = file_identity(wave)
     store = Path(config['cache']) / 'wave-hashes.json'
     try: known = json.loads(store.read_text())
     except (OSError, ValueError): known = {}
     entry = known.get(str(wave))
-    if entry and entry.get('size') == stat.st_size and entry.get('mtime') == stat.st_mtime_ns:
+    if entry and entry.get('identity') == identity:
         return entry['hash']
     value = filehash(wave)
-    known[str(wave)] = {'size': stat.st_size, 'mtime': stat.st_mtime_ns, 'hash': value}
+    if identity != file_identity(wave):
+        raise ValueError(f'Waveform changed during hashing: {wave}')
+    known[str(wave)] = {'identity': identity, 'hash': value}
     try:
         Path(config['cache']).mkdir(parents=True, exist_ok=True)
-        tmp = store.with_suffix('.tmp'); tmp.write_text(encode(known)); os.replace(tmp, store)
+        with atomic_output(store) as tmp: tmp.write_text(encode(known))
     except OSError: pass
     return value
 
@@ -906,6 +941,14 @@ def bind(config, signals):
     result = compute_bindings(config, signals)
     return {'bindings': result['bindings'], 'reverse': result['reverse']}
 
+def binding_path(config, build_id):
+    # Legacy RPC clients omit bindingHash and share a single store. New clients
+    # explicitly select a waveform, or send null while there is no active wave.
+    cache = Path(config['cache'])
+    if 'bindingHash' not in config:
+        return cache / 'bindings.sqlite'
+    return cache / ('bindings-' + digest([build_id, config['bindingHash']]) + '.sqlite')
+
 def bind_store(config, signals, wave_hash_value=None):
     """Persist bindings next to the index; the UI fetches them per visible symbol.
 
@@ -931,10 +974,8 @@ def bind_store(config, signals, wave_hash_value=None):
         if len(indices) > 1:
             for index in indices: stored[index][1] = 'ambiguous'
     for row in stored: summary[row[1]] = summary.get(row[1], 0) + 1
-    path = Path(config['cache']) / 'bindings.sqlite'
-    tmp = path.with_suffix('.new.sqlite')
-    tmp.unlink(missing_ok=True)
-    with closing(sqlite3.connect(tmp)) as conn, conn:
+    path = binding_path(config, build_id)
+    with atomic_output(path) as tmp, closing(sqlite3.connect(tmp)) as conn, conn:
         conn.executescript('''pragma journal_mode=off; pragma synchronous=off;
             create table meta(key text primary key, value text);
             create table binding(symbol text primary key, state text, method text, waves text);
@@ -944,15 +985,17 @@ def bind_store(config, signals, wave_hash_value=None):
                          for wave, indices in reverse.items()))
         conn.executemany('insert into meta values (?,?)', [('buildId', build_id), ('waveHash', wave_hash_value or ''),
                                                            ('summary', encode(summary)), ('signals', str(len(signals)))])
-    os.replace(tmp, path)
     return {'summary': summary, 'symbols': total, 'signals': len(signals), 'buildId': build_id}
 
 def bindings_db(config, conn):
-    path = Path(config['cache']) / 'bindings.sqlite'
+    if 'bindingHash' in config and not config['bindingHash']: return None
+    build_id = get_meta(conn, 'build')['buildId'] if 'bindingHash' in config else None
+    path = binding_path(config, build_id)
     if not path.exists(): return None
-    store = _open(path)
+    store = _open(path, query_only=True)
     meta = dict(store.execute('select key,value from meta').fetchall())
-    if meta.get('buildId') != get_meta(conn, 'build')['buildId']: return None
+    if meta.get('buildId') != (build_id or get_meta(conn, 'build')['buildId']): return None
+    if 'bindingHash' in config and meta.get('waveHash') != config['bindingHash']: return None
     return store
 
 def attach_bindings(config, conn, symbols):
@@ -985,18 +1028,17 @@ def signal_search(conn, query, limit=200, offset=0, with_bindings=lambda items: 
     wildcard = '*' in leaf or '?' in leaf
     scope_clause, scope_args = '', ()
     if scope:
-        owners = [r[0] for r in conn.execute("select id from instances where path like ? escape '\\' limit 20001", (path_pattern(scope),))]
+        owners = [r[0] for r in conn.execute("select id from instances where path like ? escape '\\' limit 20001", (path_pattern(scope, scope=True),))]
         if not owners: return {'items': [], 'total': 0, 'nextOffset': None}
         if len(owners) <= 20000:
             scope_clause, scope_args = ' and instance in (select value from json_each(?))', (encode(owners),)
         else:
-            scope_clause, scope_args = " and path like ? escape '\\'", (path_pattern(scope),)
+            scope_clause, scope_args = " and path like ? escape '\\'", (path_pattern(scope, scope=True),)
     cap = 100000
     exact_clause = 'name = ? collate nocase' + scope_clause
     exact_args = (leaf, *scope_args)
     exact_total = 0 if wildcard else conn.execute(f'select count(*) from (select 1 from symbols where {exact_clause} limit {cap})', exact_args).fetchone()[0]
-    pattern = like_pattern(leaf, contains=not wildcard and not scope)
-    if not wildcard and scope: pattern = like_pattern(leaf)
+    pattern = like_pattern(leaf)
     other_clause = "name like ? escape '\\'" + ('' if wildcard else ' and name <> ? collate nocase') + scope_clause
     other_args = (pattern, *(() if wildcard else (leaf,)), *scope_args)
     other_total = conn.execute(f'select count(*) from (select 1 from symbols where {other_clause} limit {cap})', other_args).fetchone()[0]
@@ -1007,12 +1049,13 @@ def signal_search(conn, query, limit=200, offset=0, with_bindings=lambda items: 
         second = max(0, offset - exact_total)
         items += rows(conn, 'symbols', f'where {other_clause} order by name collate nocase, rowid limit ? offset ?', (*other_args, limit - len(items), second))
     with_bindings(items)
-    definitions = {}
+    owners = list({item['instance'] for item in items})
+    definitions = dict(conn.execute("""
+        select id,coalesce(nullif(definition,''),json_extract(payload,'$.definition'),'')
+        from instances where id in (select value from json_each(?))
+    """, (encode(owners),))) if owners else {}
     for item in items:
-        if item['instance'] not in definitions:
-            owner = conn.execute('select definition,payload from instances where id=?', (item['instance'],)).fetchone()
-            definitions[item['instance']] = (owner[0] or json.loads(owner[1]).get('definition', '')) if owner else ''
-        item['definition'] = definitions[item['instance']]
+        item['definition'] = definitions.get(item['instance'], '')
     total = exact_total + other_total
     return {'items': items, 'total': total, 'truncated': exact_total >= cap or other_total >= cap,
             'nextOffset': offset + len(items) if offset + len(items) < total else None}
@@ -1024,13 +1067,18 @@ def api(request):
     if action == 'diagnostics': return diagnostics(config)
     if action == 'info': return project_info(config)
     if action == 'wave': return wave_info(config, request['path'])
+    if 'bindingHash' in request:
+        config['bindingHash'] = request['bindingHash']
+        if action == 'bind' and request.get('store'):
+            if not request.get('waveHash'): raise ValueError('A scoped binding requires a waveform hash')
+            config['bindingHash'] = request['waveHash']
     if action == 'bind':
         if request.get('store'): return bind_store(config, request['signals'], request.get('waveHash'))
         return bind(config, request['signals'])
     if action in ('session_load','session_save'):
         path = Path(config['cache']) / 'session.json'
         if action == 'session_save':
-            tmp = path.with_suffix('.tmp'); tmp.write_text(encode(request['session'])); os.replace(tmp, path)
+            with atomic_output(path) as tmp: tmp.write_text(encode(request['session']))
             return {'saved': True}
         return json.loads(path.read_text()) if path.exists() else None
     with database(config) as conn:
@@ -1138,9 +1186,8 @@ def api(request):
         if action == 'references':
             return [dict(r) for r in conn.execute('select distinct * from refs where symbol=? order by file,line,col', (request['id'],))]
         if action == 'trackable':
-            # One query per visible source file lets Monaco mark semantic HDL
-            # identifiers and child instances without issuing an RPC on every
-            # mouse movement.
+            # In both trackable and resolve, start with this instance's symbols.
+            # A file-first plan scans the references of every copy of the module.
             spans = {}
             for symbol in rows(conn, 'symbols', 'where instance=?', (request['instance'],)):
                 loc = symbol.get('location')
@@ -1148,15 +1195,25 @@ def api(request):
                     key = (loc['line'], loc['column'], loc['endLine'], loc['endColumn'])
                     spans[key] = {**loc, 'kind': 'symbol', 'symbol': symbol['id'], 'name': symbol['name'], 'access': 'DECL'}
             for row in conn.execute('''select distinct r.line,r.col,r.endline,r.endcol,s.id,s.name,r.access
-                                       from refs r join symbols s on r.symbol=s.id
+                                       from symbols s cross join refs r indexed by reference_symbol on r.symbol=s.id
                                        where s.instance=? and r.file=?
                                        order by r.line,r.col''', (request['instance'], request['file'])):
                 key = (row['line'], row['col'], row['endline'], row['endcol'])
                 spans[key] = {'file': request['file'], 'line': row['line'], 'column': row['col'],
                               'endLine': row['endline'], 'endColumn': row['endcol'],
                               'kind': 'symbol', 'symbol': row['id'], 'name': row['name'], 'access': row['access']}
-            for child in rows(conn, 'instances', 'where parent=?', (request['instance'],)):
-                position = child.get('instantiation')
+            # Generated siblings can have thousands of copies at the same
+            # source token. Keep the original (parent,path) traversal order.
+            children = conn.execute('''
+                with tokens as (
+                    select max(path) as last_path, min(path) as first_path, json_extract(payload,'$.instantiation') as pos
+                    from instances where parent=? group by pos
+                )
+                select i.id,i.name,i.definition,t.pos from tokens t
+                join instances i on i.path=t.last_path order by t.first_path
+            ''', (request['instance'],))
+            for child in children:
+                position = json.loads(child['pos']) if child['pos'] else None
                 if position and position['file'] == request['file']:
                     key = (position['line'], position['column'], position['endLine'], position['endColumn'])
                     spans[key] = {**position, 'kind': 'instance', 'instance': child['id'],
@@ -1173,8 +1230,9 @@ def api(request):
                     )
                     select l.path,s.id,s.name,json_extract(s.payload,'$.location') loc,
                            r.line,r.col,r.endline,r.endcol,r.access
-                    from lexical l join symbols s on s.instance=l.id
-                    left join refs r on r.symbol=s.id and r.file=?
+                    from lexical l cross join symbols s on s.instance=l.id
+                    left join refs r indexed by reference_symbol on r.symbol=s.id and r.file=?
+                    order by s.rowid,r.line,r.rowid
                 ''', (request['instance'], request['file']))
                 local_spans = {}
                 for row in local_rows:
@@ -1201,12 +1259,13 @@ def api(request):
                 loc = s.get('location')
                 if loc and loc['file'] == request['file'] and loc['line'] == request['line'] and loc['column'] <= request['column'] < loc['endColumn']:
                     result.append(s)
-            for row in conn.execute('select distinct s.payload from refs r join symbols s on r.symbol=s.id where s.instance=? and r.file=? and r.line=? and r.col<=? and r.endcol>?', (request['instance'], request['file'], request['line'], request['column'], request['column'])):
+            for row in conn.execute('select distinct s.payload from symbols s cross join refs r indexed by reference_symbol on r.symbol=s.id where s.instance=? and r.file=? and r.line=? and r.col<=? and r.endcol>?', (request['instance'], request['file'], request['line'], request['column'], request['column'])):
                 s = json.loads(row[0])
                 if all(x['id'] != s['id'] for x in result): result.append(s)
             return with_bindings(result)
         if action == 'source':
-            row = conn.execute('select * from sources where id=?', (request['id'],)).fetchone()
+            fields = 'id,path,hash,size,mtime' if request.get('metadataOnly') else '*'
+            row = conn.execute(f'select {fields} from sources where id=?', (request['id'],)).fetchone()
             if not row: raise ValueError('Source is not part of this build')
             data = dict(row)
             data['changed'] = bool(file_changed(data['path'], data['hash'], data.pop('size'), data.pop('mtime')))

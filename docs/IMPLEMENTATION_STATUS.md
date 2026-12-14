@@ -30,7 +30,7 @@
 | 索引 schema 3 | 实例/符号/语句加索引列，`stmt_templates` 去重常量 payload，建库关闭 journal 并批量写入 | 65537 实例、360454 信号：156 s → 25 s，峰值 RSS 1.06 → 0.88 GiB，数据库 956 → 765 MB |
 | 交互查询 | dev server 改为长驻 `serve` adapter；SQLite 连接缓存；`ancestors` 一次返回祖先链 | `docs/m4-performance.json`：P95 0.2–13 ms（原 41–46 ms，基本是 Python 进程启动开销） |
 | 全设计信号搜索 | `signal_search`：同名先列出，通配符/层级片段，按索引顺序分页，层级片段先收窄实例 | 360454 信号：5–100 ms |
-| 波形绑定 | `bind store` 写 `.yard/bindings.sqlite`，信号随查询附带 `binding`；`wave_lookup` 反查 | 36 万个 dump 信号绑定 4.5 s，浏览器只收摘要（旧方式响应 97 MiB） |
+| 波形绑定 | `bind store` 写 `.yard/bindings-*.sqlite`，信号随查询附带 `binding`；`wave_lookup` 反查 | 36 万个 dump 信号绑定 4.5 s，浏览器只收摘要（旧方式响应 97 MiB） |
 | 波形双击 → 源码 Driver | Surfer 补丁记录双击行与吸附时间（`activation`），Yard 跳到第一个静态 Driver 并移动游标；声明处初始化排在真实赋值之后，无 Driver 时回退到声明 | e2e “double-clicking a waveform edge jumps to the signal driver…”、“…ranks real assignments before the declaration initializer”（去掉排序后会失败） |
 | 游标吸附修正 | 补丁在查行前扣除时间轴/滚动偏移；固定版本的波形区点击从不吸附跳变沿 | 双击后 `cursor` 精确为跳变时间（115000） |
 | 源码 ↔ 波形选择同步 | 已显示的信号在源码选中时同步 focus Surfer 行 | e2e |

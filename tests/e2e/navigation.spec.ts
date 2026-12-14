@@ -143,6 +143,7 @@ test("real FST: clicking a Surfer signal name preserves source position and inst
   );
   await page.locator("#wave-path").fill(".yard/run/wave.fst");
   await page.locator("#load-wave").click();
+  await settle(page);
   await expect
     .poll(() =>
       page.evaluate(() => (window as any).yard.snapshot.displayed.length),
@@ -269,9 +270,10 @@ test("static driver/load tracing crosses ports and navigates function definition
 test("Verdi-style source navigation: double-click driver and step through loads", async ({
   page,
 }) => {
-  await page.goto("/");
+  const manifest = resolve("examples/trace/yard.json");
+  await page.goto(`/?project=${encodeURIComponent(manifest)}`);
   await page.waitForFunction(() => (window as any).yard !== undefined);
-  await page.locator("#manifest").fill(resolve("examples/trace/yard.json"));
+  await expect(page.locator("#manifest")).toHaveValue(manifest);
   await page.locator("#open").click();
   await expect(page.locator('[data-symbol="result"]')).toBeVisible();
   await expect(page.locator("#wave-sheet")).toBeVisible();
@@ -635,6 +637,7 @@ test("complex SoC fixture loads generated hierarchy and internal waveform", asyn
   });
   // Monaco attaches the menu's mouseup handler 100 ms after opening.
   await addWaveMenu.click({ delay: 150 });
+  await settle(page);
   await expect
     .poll(() =>
       page.evaluate(
@@ -893,4 +896,106 @@ test("waveform double-click ranks real assignments before the declaration initia
       .trim();
   });
   expect(initializer).toMatch(/logic\s+clk/);
+});
+
+test("failed opens preserve the active design and saved wave, then a static project clears the viewer", async ({
+  page,
+}) => {
+  await open(page);
+  await settle(page);
+  const wavePath = await page.locator("#wave-path").inputValue();
+  await page
+    .locator("#manifest")
+    .fill(resolve("examples/missing-project/yard.json"));
+  await page.locator("#open").click();
+  await settle(page);
+  await expect(page.locator("#notice")).toHaveClass(/error/);
+  await addCount(page, "u0");
+  await settle(page);
+  await page.locator("#wave-path").fill(wavePath + ".missing");
+  await page.locator("#load-wave").click();
+  await settle(page);
+  await expect(page.locator("#notice")).toContainText(
+    "Waveform does not exist",
+  );
+  await expect(page.locator("#add-wave")).toBeEnabled();
+  await page.locator("#save").click();
+  await settle(page);
+  const saved = await page.request.post("/api/rpc", {
+    data: { manifest: demo, action: "session_load" },
+  });
+  expect((await saved.json()).result.wavePath).toBe(wavePath);
+  const viewer = await page.locator("#wave-container iframe").elementHandle();
+  const other = resolve("examples/trace/yard.json");
+  await page.request.post("/api/rpc", {
+    data: { manifest: other, action: "session_save", session: null },
+  });
+  await page.locator("#manifest").fill(other);
+  await page.locator("#open").click();
+  await settle(page);
+  await expect(page.locator("#instance-path")).toHaveText("trace_top");
+  await expect(page.locator("#wave-state")).toHaveText("等待波形");
+  await expect(page.locator("#time-status")).toHaveText("时间单位随波形");
+  expect(await viewer!.evaluate((node) => node.isConnected)).toBe(false);
+  expect(
+    await page.evaluate(() => {
+      const y = (window as any).yard;
+      return [y.snapshot, y.waveIdentity, y.bindings, y.bindingCache.size];
+    }),
+  ).toEqual([null, null, null, 0]);
+});
+
+test("an older instance search cannot overwrite a newer signal search", async ({
+  page,
+}) => {
+  await open(page);
+  await settle(page);
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let started!: () => void;
+  const first = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  await page.route("**/api/rpc", async (route) => {
+    const body = route.request().postDataJSON();
+    if (body.action === "search" && body.query === "u0") {
+      const response = await route.fetch();
+      started();
+      await wait;
+      await route.fulfill({ response });
+    } else await route.continue();
+  });
+  await page.locator("#search").fill("u0");
+  await first;
+  try {
+    await page.locator("#search-mode").selectOption("signal");
+    await page.locator("#search").fill("tb.u1.cou*");
+    await expect(page.locator(".signal-hit")).toHaveCount(1);
+  } finally {
+    release();
+  }
+  await settle(page);
+  await expect(page.locator(".signal-hit")).toHaveAttribute(
+    "title",
+    "tb.u1.count",
+  );
+});
+
+test("clicking two different references quickly does not navigate to the driver", async ({
+  page,
+}) => {
+  await open(page);
+  await settle(page);
+  const refs = page
+    .locator(".view-line .trackable-signal")
+    .filter({ hasText: /^count0$/ });
+  await expect(refs.first()).toBeVisible();
+  await refs.first().click();
+  await refs.nth(1).click();
+  await settle(page);
+  await expect(page.locator("#selected-symbol")).toHaveText("count0");
+  await expect(page.locator("#instance-path")).toHaveText("tb");
+  await expect(page.locator("#trace-position")).toBeEmpty();
 });

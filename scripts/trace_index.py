@@ -462,12 +462,33 @@ def trace_query(conn, symbol, direction='drivers', depth=4, budget=100, controls
     else:
         kinds = "" if controls else " and kind!='control'"
     adjacent = f'from edges where {lookup}=?{kinds}'
+
+    def candidates(current, selected):
+        if selected is None:
+            return conn.execute(f'select rowid as id,source,target,statement,kind {adjacent} order by statement,rowid', (current,))
+        # Reject disjoint, single fixed accesses before loading statement templates.
+        # Keep missing metadata (legacy indexes), dynamic/whole accesses and
+        # multiple accesses for the full multidimensional check below.
+        key = json.dumps(current)
+        paths = (f'$.arrayWrites.{key}',) if direction == 'drivers' else (
+            f'$.arrayControls.{key}', f'$.arrayReads.{key}')
+        access = '?' if direction == 'drivers' else "case when e.kind='control' then ? else ? end"
+        return conn.execute(f'''
+            with candidates as (
+                select e.id,e.source,e.target,e.statement,e.kind,json_extract(s.payload,{access}) accesses
+                from (select rowid as id,* {adjacent}) e join statements s on s.id=e.statement
+            )
+            select id,source,target,statement,kind from candidates
+            where json_extract(accesses,'$[0][0]') is null
+               or json_extract(accesses,'$[0][0]')=?
+               or json_array_length(accesses)>1
+            order by statement,id''', (*paths, current, selected[0]))
+
     while queue:
         current, level, path, selected = queue.popleft()
         if (current, selected) in visited: continue
         visited.add((current, selected))
-        rows = conn.execute(f'select rowid as id,source,target,statement,kind {adjacent} order by statement,rowid', (current,))
-        for row in rows:
+        for row in candidates(current, selected):
             item = dict(row)
             sid = item['statement']
             statement = statements.get(sid)

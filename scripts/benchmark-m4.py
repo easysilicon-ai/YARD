@@ -58,6 +58,9 @@ operations = {
     'symbolPage': ('symbols_page', {'instance': leaf, 'limit': 250, 'offset': 0}),
     'search': ('search', {'query': 'generated_leaf[2048]'}),
     'source': ('source', {'id': source_id}),
+    'cachedSource': ('source', {'id': source_id, 'metadataOnly': True}),
+    'leafTrackable': ('trackable', {'instance': leaf, 'file': source_id, 'locals': True}),
+    'rootTrackable': ('trackable', {'instance': root, 'file': source_id, 'locals': True}),
     'signalSearch': ('signal_search', {'query': 'state_7', 'limit': 200}),
     'scopedSignalSearch': ('signal_search', {'query': 'generated_leaf[2048].leaf.data*'}),
     'ancestors': ('ancestors', {'id': leaf}),
@@ -65,9 +68,22 @@ operations = {
 }
 leaf_symbols, _ = rpc('symbols_page', instance=leaf, limit=250, offset=0)
 operations['traceDrivers'][1]['id'] = next(s['id'] for s in leaf_symbols['items'] if s['name'] == 'data_out')
+root_symbols, _ = rpc('symbols_page', instance=root, limit=250, offset=0)
+chain = next((s for s in root_symbols['items'] if s['name'] == 'chain'), None)
+if chain and chain.get('arrayRanges'):
+    low, high = chain['arrayRanges'][0]
+    for direction in ('drivers', 'loads'):
+        operations['element' + direction.title()] = ('trace', {
+            'id': chain['id'], 'direction': direction, 'indices': [(low + high) // 2],
+            'direct': True, 'depth': 32, 'budget': 1000,
+        })
 latency = {}
 for name, (action, args) in operations.items():
-    rpc(action, **args)  # warm the persistent service and SQLite page cache
+    result, _ = rpc(action, **args)  # warm the persistent service and SQLite page cache
+    if action == 'trackable' and not result:
+        raise RuntimeError(f'{name} did not find any source tokens')
+    if action == 'trace' and not result['edges']:
+        raise RuntimeError(f'{name} did not find any edges')
     values = [rpc(action, **args)[1] for _ in range(25)]
     latency[name] = {
         'p50Ms': statistics.median(values),

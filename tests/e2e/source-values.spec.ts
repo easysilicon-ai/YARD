@@ -12,10 +12,11 @@ async function openProject(page: Page, path: string) {
   });
   await page.goto(`/?project=${encodeURIComponent(manifest)}`);
   await page.locator("#open").click();
-  await expect
-    .poll(() => page.evaluate(() => (window as any).yard.project?.manifest))
-    .toBe(manifest);
-  await expect(page.locator("#open")).toBeEnabled();
+  // Wait for the build and initial waveform load, including a cold Verilator start.
+  await expect(page.locator("#open")).toBeEnabled({ timeout: 60000 });
+  expect(
+    await page.evaluate(() => (window as any).yard.project?.manifest),
+  ).toBe(manifest);
 }
 
 async function goTo(page: Page, tick: string) {

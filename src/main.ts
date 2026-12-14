@@ -6,7 +6,7 @@ import "monaco-editor/esm/vs/editor/contrib/contextmenu/browser/contextmenu.js";
 import "monaco-editor/esm/vs/editor/contrib/folding/browser/folding.js";
 import "monaco-editor/esm/vs/editor/contrib/bracketMatching/browser/bracketMatching.js";
 import EditorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
-import { JobCancelled, rpc, runJob, waveURL } from "./api";
+import { JobCancelled, rpc as requestRpc, runJob, waveURL } from "./api";
 import {
   DEFAULT_SETTINGS,
   applyDocumentTheme,
@@ -647,6 +647,35 @@ let project: Project | null = null,
   bindingSummary: BindingSummary | null = null,
   snapshot: Snapshot | null = null,
   waveIdentity: WaveIdentity | null = null;
+class StaleRequest extends Error {}
+async function rpc<T>(
+  target: string,
+  action: string,
+  args: Record<string, unknown> = {},
+) {
+  const owner = project;
+  const wave = waveIdentity;
+  const result = await requestRpc<T>(target, action, {
+    bindingHash: wave?.hash ?? null,
+    ...args,
+  });
+  if (owner !== project) throw new StaleRequest();
+  if (
+    wave !== waveIdentity &&
+    [
+      "symbol",
+      "symbols_by_id",
+      "symbols_page",
+      "resolve",
+      "trace",
+      "parent_connection",
+      "wave_lookup",
+      "signal_search",
+    ].includes(action)
+  )
+    throw new StaleRequest();
+  return result;
+}
 let sourceWaveSelectionKey = "";
 let displayedWavePaths = new Set<string>();
 function updateWaveSnapshot(next: Snapshot) {
@@ -676,7 +705,7 @@ function updateWaveSnapshot(next: Snapshot) {
 const pathKey = (path: string[] | null | undefined) =>
   JSON.stringify(path ?? []);
 let symbols: SymbolInfo[] = [];
-// Bindings live server-side (bindings.sqlite); this cache holds the ones the
+// Bindings live server-side (one store per build and waveform); this cache holds the ones the
 // UI has already received, so per-design JSON never crosses the bridge.
 const bindingCache = new Map<string, Binding>();
 let lastActivation = 0;
@@ -748,6 +777,7 @@ async function perform(work: () => Promise<void>) {
   try {
     await work();
   } catch (e) {
+    if (e instanceof StaleRequest) return;
     if (e instanceof JobCancelled) notice("任务已取消；已有可用索引保持不变。");
     else {
       notice(String(e), true);
@@ -890,14 +920,14 @@ async function openProject(force = false, simulate = false) {
   busy = true;
   $<HTMLButtonElement>("open").disabled = true;
   try {
-    manifest = $<HTMLInputElement>("manifest").value.trim();
+    const requested = $<HTMLInputElement>("manifest").value.trim();
     notice(
       simulate ? "正在编译仿真程序并运行测试…" : "正在展开设计并建立索引…",
     );
     const controller = new AbortController();
     $("job-progress").hidden = false;
     project = await runJob<Project>(
-      manifest,
+      requested,
       "build",
       { force, simulate },
       {
@@ -912,6 +942,14 @@ async function openProject(force = false, simulate = false) {
       },
     );
     manifest = project.manifest;
+    navigation++;
+    sourceClickSequence++;
+    searchSequence++;
+    clearTimeout(searchTimer);
+    $<HTMLInputElement>("search").value = "";
+    $("instance-options").replaceChildren();
+    $("instance-options").hidden = true;
+    clearWave(Boolean(waveIdentity));
     $<HTMLInputElement>("manifest").value = manifest;
     for (const model of models.values()) model.dispose();
     models.clear();
@@ -919,9 +957,6 @@ async function openProject(force = false, simulate = false) {
     generateCache.clear();
     activeGenerate = undefined;
     activeGenerateSpans = undefined;
-    sourceTargets = undefined;
-    waveIdentity = null;
-    symbolDetails.clear();
     visibleTrackableSpans = [];
     sourceValues?.schedule();
     trackableDecoration.clear();
@@ -933,11 +968,6 @@ async function openProject(force = false, simulate = false) {
     currentSymbol = null;
     currentArrayIndices = [];
     clearTraceNavigation();
-    bindingSummary = null;
-    bindingCache.clear();
-    snapshot = null;
-    cursorDirty = false;
-    $<HTMLInputElement>("cursor").value = "";
     resetTraceResults();
     history = [];
     historyIndex = -1;
@@ -1062,9 +1092,11 @@ async function loadChildPage(
   }
 }
 async function revealInstance(item: Instance) {
+  const generation = navigation;
   const chain = item.parent
     ? await rpc<Instance[]>(manifest, "ancestors", { id: item.id })
     : [item];
+  if (generation !== navigation) return;
   for (let i = 0; i < chain.length; i++) {
     const row = document.querySelector<HTMLElement>(
       `[data-instance="${chain[i].id}"]`,
@@ -1073,6 +1105,7 @@ async function revealInstance(item: Instance) {
       const child = row.nextElementSibling as HTMLElement;
       if (!child.dataset.loaded) {
         await loadChildPage(chain[i].id, child, 0);
+        if (generation !== navigation) return;
       }
       if (
         chain[i + 1] &&
@@ -1149,12 +1182,8 @@ async function selectInstance(
   // instance while Monaco still accepts clicks against the previous model.
   if (goSource && instance.location) await showSource(instance.location);
   if (generation !== navigation || currentInstance?.id !== instance.id) return;
-  const page = await fetchSymbolPage(sourceContext.id, 0);
+  await reloadSymbols();
   if (generation !== navigation || currentInstance?.id !== instance.id) return;
-  symbols = page.items;
-  symbolTotal = page.total;
-  nextSymbolOffset = page.nextOffset;
-  renderSymbols();
   const calls = await rpc<any[]>(manifest, "calls", {
     instance: sourceContext.id,
   });
@@ -1206,21 +1235,20 @@ function renderSymbols() {
 }
 
 async function fetchSymbolPage(instance: string, offset: number) {
-  const page = await rpc<Page<SymbolInfo>>(manifest, "symbols_page", {
+  return rpc<Page<SymbolInfo>>(manifest, "symbols_page", {
     instance,
     limit: 250,
     offset,
     filter: symbolFilter || undefined,
     direction: portsOnly ? "ports" : undefined,
   });
-  remember(page.items);
-  return page;
 }
 let symbolReloadSequence = 0;
 async function reloadSymbols() {
   if (!sourceContextInstance) return;
   const instance = sourceContextInstance.id;
   const request = ++symbolReloadSequence;
+  nextSymbolOffset = null;
   const page = await fetchSymbolPage(instance, 0);
   // Filter typing and the ports toggle can overlap; only the newest wins.
   if (
@@ -1228,7 +1256,7 @@ async function reloadSymbols() {
     sourceContextInstance?.id !== instance
   )
     return;
-  symbols = page.items;
+  symbols = remember(page.items);
   symbolTotal = page.total;
   nextSymbolOffset = page.nextOffset;
   renderSymbols();
@@ -1236,9 +1264,16 @@ async function reloadSymbols() {
 async function loadMoreSymbols() {
   if (!sourceContextInstance || nextSymbolOffset === null) return;
   const instance = sourceContextInstance.id;
-  const page = await fetchSymbolPage(instance, nextSymbolOffset);
-  if (sourceContextInstance?.id !== instance) return;
-  symbols.push(...page.items);
+  const offset = nextSymbolOffset;
+  const request = symbolReloadSequence;
+  const page = await fetchSymbolPage(instance, offset);
+  if (
+    sourceContextInstance?.id !== instance ||
+    request !== symbolReloadSequence ||
+    offset !== nextSymbolOffset
+  )
+    return;
+  symbols.push(...remember(page.items));
   symbolTotal = page.total;
   nextSymbolOffset = page.nextOffset;
   renderSymbols();
@@ -1316,14 +1351,17 @@ async function showSource(span: Span, remember = true) {
   const request = ++sourceLoadSequence;
   const viewInstanceAtLoad = currentInstance.id;
   const sourceContextAtLoad = sourceContextInstance.id;
-  const data = await rpc<any>(manifest, "source", { id: span.file });
+  const key = `${project?.buildId}:${span.file}`;
+  const data = await rpc<any>(manifest, "source", {
+    id: span.file,
+    metadataOnly: models.has(key),
+  });
   if (
     request !== sourceLoadSequence ||
     currentInstance?.id !== viewInstanceAtLoad ||
     sourceContextInstance?.id !== sourceContextAtLoad
   )
     return;
-  const key = `${project?.buildId}:${span.file}`;
   if (!models.has(key))
     models.set(
       key,
@@ -1393,7 +1431,13 @@ async function selectSymbol(
   indices: number[] = [],
   activationPath?: string[],
 ) {
-  remember([symbol]);
+  // A search or trace row can survive a waveform change. Never put the
+  // binding captured by such a row back into the current wave's cache.
+  if (waveIdentity && !bindingCache.has(symbol.id)) {
+    const refreshed = await symbolById(symbol.id);
+    if (!refreshed) return;
+    symbol = refreshed;
+  }
   if (
     sourceContextInstance?.id !== symbol.instance &&
     currentInstance?.id !== symbol.instance &&
@@ -1683,6 +1727,12 @@ async function startTraceNavigation(direction: "drivers" | "loads") {
       else directEdges.push(edge);
     }
   }
+  const ports = new Map<string, SymbolInfo>();
+  for (const id of visited) {
+    const port = trace.symbols[id];
+    if (port?.kind === "PORT" && !ports.has(port.instance))
+      ports.set(port.instance, port);
+  }
   const seen = new Set<string>();
   const targets: TraceLocation[] = [];
   const candidates = directEdges.length
@@ -1717,12 +1767,7 @@ async function startTraceNavigation(direction: "drivers" | "loads") {
       kind: edge.kind,
       depth: edge.depth,
       arrayAccess: edge.arrayAccess,
-      port: [...visited]
-        .map((id) => trace.symbols[id])
-        .find(
-          (symbol) =>
-            symbol?.instance === statement.instance && symbol.kind === "PORT",
-        ),
+      port: ports.get(statement.instance),
     });
   }
   targets.sort(
@@ -1756,10 +1801,7 @@ $("trace-previous").onclick = () =>
 $("trace-next").onclick = () =>
   perform(() => jumpToTraceTarget((traceNavigation?.index ?? -1) + 1));
 function isDisplayed(path: string[]) {
-  const key = JSON.stringify(path);
-  return Boolean(
-    snapshot?.displayed.some((item) => JSON.stringify(item.path) === key),
-  );
+  return displayedWavePaths.has(pathKey(path));
 }
 // Source → waveform: selecting a signal that is already displayed focuses its
 // row in Surfer, as nTrace/nWave keep their selections in step.
@@ -1769,6 +1811,7 @@ async function syncWaveSelection(
   activated?: string[],
 ) {
   if (loadingWave) return;
+  const wave = waveIdentity;
   const waves = matchedWaves(symbol).filter(({ path }) => {
     if (activated) return pathKey(activated) === pathKey(path);
     if (!indices.length) return true;
@@ -1785,12 +1828,14 @@ async function syncWaveSelection(
   if (!path) return;
   try {
     const state = await waveform.request("focus", { path });
-    if (state) updateWaveSnapshot(state);
+    if (state && wave === waveIdentity) updateWaveSnapshot(state);
   } catch {
     /* the row may have been removed in Surfer meanwhile */
   }
 }
 async function addWaves(items: SymbolInfo[], label: string, focus = false) {
+  const wave = waveIdentity;
+  if (loadingWave || !wave) return notice("请先加载波形文件。", true);
   const paths = [
     ...new Map(
       items
@@ -1806,11 +1851,13 @@ async function addWaves(items: SymbolInfo[], label: string, focus = false) {
   for (const path of paths) {
     if (isDisplayed(path)) continue;
     const state = await waveform.request("add", { path });
+    if (wave !== waveIdentity) return;
     if (state) updateWaveSnapshot(state);
     added++;
   }
   if (focus) {
     const state = await waveform.request("focus", { path: paths[0] });
+    if (wave !== waveIdentity) return;
     if (state) updateWaveSnapshot(state);
   }
   notice(
@@ -1833,10 +1880,20 @@ async function addWave() {
     return notice(`当前波形文件中没有 ${label} 的记录。`, true);
   await addWaves([symbol], label, true);
 }
-async function loadWave(session: any = null) {
-  if (!project || loadingWave) return;
+function clearWave(resetViewer: boolean) {
   waveNavigation++;
-  loadingWave = true;
+  symbolReloadSequence++;
+  if (resetViewer) {
+    waveform.reset();
+    if (hasCustomSurferAppearance(settings)) syncSurferAppearance(settings);
+  }
+  snapshot = null;
+  sourceWaveSelectionKey = "";
+  displayedWavePaths.clear();
+  lastActivation = 0;
+  cursorDirty = false;
+  $<HTMLInputElement>("cursor").value = "";
+  $("time-status").textContent = "时间单位随波形";
   sourceTargets = undefined;
   symbolDetails.clear();
   bindingSummary = null;
@@ -1844,10 +1901,20 @@ async function loadWave(session: any = null) {
   $("wave-state").textContent = "等待波形";
   sourceValues?.schedule();
   bindingCache.clear();
-  renderSymbols();
+}
+async function loadWave(session: any = null) {
+  if (!project || loadingWave) return;
+  loadingWave = true;
+  let replacing = false;
   try {
     const path = $<HTMLInputElement>("wave-path").value.trim();
     const identity = await rpc<WaveIdentity>(manifest, "wave", { path });
+    // Invalid paths must leave the last successfully loaded wave usable.
+    replacing = true;
+    clearWave(false);
+    renderSymbols();
+    if (currentSymbol) showSelectedSymbol(currentSymbol);
+    if (lastTrace) resetTraceResults();
     notice("正在加载 Surfer 波形…");
     const meta: Snapshot = await waveform.request("load", {
       url: waveURL(identity.path),
@@ -1857,12 +1924,21 @@ async function loadWave(session: any = null) {
       store: true,
       waveHash: identity.hash,
     });
+    if (bindingSummary.buildId !== project.buildId)
+      throw Error("索引已变化，请重新打开工程。");
     waveIdentity = identity;
+    symbolDetails.clear();
+    replacing = false;
     updateWaveSnapshot(meta);
     lastActivation = meta.activation?.seq ?? 0;
     const matched = bindingSummary.summary.matched ?? 0;
     $("wave-state").textContent =
       `${meta.variables.length} signals · ${matched} 匹配 · ${waveIdentity.provenance}`;
+    if (
+      $<HTMLInputElement>("search").value.trim() &&
+      $<HTMLSelectElement>("search-mode").value === "signal"
+    )
+      $("search").dispatchEvent(new Event("input"));
     await reloadSymbols();
     // Binding refresh must not navigate away from a traced driver or clear
     // the active trace when the selected symbol lives in another instance.
@@ -1924,6 +2000,9 @@ async function loadWave(session: any = null) {
       `${message}${needsSignals ? "选中信号后点「＋波形」即可显示。" : ""}`,
       identity.provenance === "mismatch",
     );
+  } catch (error) {
+    if (replacing) clearWave(true);
+    throw error;
   } finally {
     loadingWave = false;
     sourceValues?.schedule();
@@ -1939,7 +2018,7 @@ async function waveSymbol(path: string[]): Promise<SymbolInfo | null> {
     notice("该波形对应多个源码符号，请在实例树选择上下文。");
     return null;
   }
-  return rpc<SymbolInfo | null>(manifest, "symbol", { id: ids[0] });
+  return symbolById(ids[0]);
 }
 // Double-click on a waveform row (snapped to the nearest edge like the
 // cursor): go to what drives the signal, as double-clicking it in source does.
@@ -1988,7 +2067,7 @@ waveform.onSnapshot = (s) => {
 };
 
 function waveformArrayIndices(symbol: SymbolInfo, path: string[]) {
-  return arrayIndices(symbol, path, symbol.binding ?? bindingOf(symbol));
+  return arrayIndices(symbol, path, bindingOf(symbol) ?? symbol.binding);
 }
 
 function localSymbol(span: TrackableSpan) {
@@ -2164,7 +2243,7 @@ editor.onMouseDown((e) => {
       }
     }
     const clickKey = marked
-      ? `${marked.symbol ?? marked.instance ?? marked.name}:${arraySelection?.subscripts.join("][") ?? ""}`
+      ? `${instanceAtClick}:${fileAtClick}:${marked.line}:${marked.column}:${marked.symbol ?? marked.instance ?? marked.name}:${arraySelection?.subscripts.join("][") ?? ""}`
       : `${instanceAtClick}:${fileAtClick}:${p.lineNumber}:${p.column}`;
     const clickedAt = performance.now();
     const doubleClick =
@@ -2228,7 +2307,12 @@ editor.onMouseDown((e) => {
             ? fixedArrayIndices(arraySelection.subscripts, symbol.arrayRanges)
             : [],
         );
-        if (doubleClick) await startTraceNavigation("drivers");
+        if (
+          doubleClick &&
+          sequence === sourceClickSequence &&
+          currentSymbol?.id === symbol.id
+        )
+          await startTraceNavigation("drivers");
       } else if (found.length > 1)
         notice("该位置有多个展开符号，请选择具体实例。");
     });
@@ -2326,10 +2410,13 @@ $("cursor").oninput = () => {
 };
 $("go-time").onclick = () =>
   perform(async () => {
+    const wave = waveIdentity;
+    if (!wave || loadingWave) return;
     const tick = $<HTMLInputElement>("cursor").value;
     if (!/^\d+$/.test(tick) || BigInt(tick) > 0xffff_ffff_ffff_ffffn)
       throw Error("请输入 64 位范围内的非负整数 tick");
     const state: Snapshot | null = await waveform.request("cursor", { tick });
+    if (wave !== waveIdentity) return;
     if (state) updateWaveSnapshot(state);
     cursorDirty = false;
     $<HTMLInputElement>("cursor").value = tick;
@@ -2423,8 +2510,10 @@ for (const [id, step] of [
       await selectInstance(point.instance, false);
       await showSource(point.span, false);
     });
+let searchSequence = 0;
 let searchTimer: ReturnType<typeof setTimeout>;
 $("search").oninput = () => {
+  const request = ++searchSequence;
   clearTimeout(searchTimer);
   searchTimer = setTimeout(
     () =>
@@ -2432,7 +2521,7 @@ $("search").oninput = () => {
         if (!project) return;
         const query = $<HTMLInputElement>("search").value.trim();
         if (query && $<HTMLSelectElement>("search-mode").value === "signal") {
-          await showSignalSearch(query, 0);
+          await showSignalSearch(query, 0, request);
           return;
         }
         const results = await rpc<Instance[]>(
@@ -2440,6 +2529,7 @@ $("search").oninput = () => {
           query ? "search" : "children",
           query ? { query } : {},
         );
+        if (request !== searchSequence) return;
         $("tree").replaceChildren();
         for (const item of results) await addTree(item, $("tree"));
       }),
@@ -2453,13 +2543,17 @@ $("search-mode").onchange = () => {
       : "搜索实例路径… (tb.u0, *fifo*)";
   $("search").dispatchEvent(new Event("input"));
 };
-async function showSignalSearch(query: string, offset: number) {
+async function showSignalSearch(
+  query: string,
+  offset: number,
+  request: number,
+) {
   const result = await rpc<Page<SymbolInfo>>(manifest, "signal_search", {
     query,
     offset,
     limit: 200,
   });
-  if ($<HTMLInputElement>("search").value.trim() !== query) return;
+  if (request !== searchSequence) return;
   remember(result.items);
   const tree = $("tree");
   if (!offset) tree.replaceChildren();
@@ -2491,7 +2585,8 @@ async function showSignalSearch(query: string, offset: number) {
     tree.append(
       button(
         `继续加载（剩余 ${result.total - result.nextOffset}）`,
-        () => perform(() => showSignalSearch(query, result.nextOffset!)),
+        () =>
+          perform(() => showSignalSearch(query, result.nextOffset!, request)),
         "load-more",
       ),
     );
@@ -2527,6 +2622,8 @@ $("trace-add-waves").onclick = () =>
   });
 const symbolDetails = new Map<string, SymbolInfo>();
 async function symbolById(id: string) {
+  const cached = symbolDetails.get(id);
+  if (cached) return cached;
   const symbol = await rpc<SymbolInfo | null>(manifest, "symbol", { id });
   if (symbol) {
     symbolDetails.set(id, symbol);
@@ -2559,8 +2656,10 @@ monaco.languages.registerHoverProvider("systemverilog", {
           { value: "单击进入该实例" },
         ],
       };
-    const symbol =
-      symbolDetails.get(span.symbol!) ?? (await symbolById(span.symbol!));
+    const symbol = await symbolById(span.symbol!).catch((error) => {
+      if (error instanceof StaleRequest) return null;
+      throw error;
+    });
     if (!symbol) return null;
     const binding = bindingOf(symbol);
     const states: Record<string, string> = {
@@ -2590,8 +2689,11 @@ monaco.languages.registerHoverProvider("systemverilog", {
 });
 $("save").onclick = () =>
   perform(async () => {
-    if (!project) return;
-    const state = await waveform.request("state");
+    if (!project || loadingWave || busy) return;
+    const owner = project;
+    const wave = waveIdentity;
+    const state = wave ? await waveform.request("state") : null;
+    if (project !== owner || wave !== waveIdentity || loadingWave) return;
     const position = editor.getPosition();
     await rpc(manifest, "session_save", {
       session: {
@@ -2607,7 +2709,7 @@ $("save").onclick = () =>
                 endColumn: position.column + 1,
               }
             : null,
-        wavePath: $<HTMLInputElement>("wave-path").value,
+        wavePath: waveIdentity?.path ?? "",
         waveHash: waveIdentity?.hash,
         displayed: snapshot?.displayed.map((item) => item.path),
         cursor: snapshot?.cursor,

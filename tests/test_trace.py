@@ -145,8 +145,8 @@ module writer(input logic [7:0] din, output logic [7:0] dout);
   assign dout = din;
 endmodule
 module trace_top(input logic [7:0] data, input logic [3:0] index,
-                 output wire [7:0] result [5:2], output logic [7:0] local_data [2:5]);
-  for (genvar lane = 2; lane <= 5; lane++) begin : lanes
+                 output wire [7:0] result [65:2], output logic [7:0] local_data [2:5]);
+  for (genvar lane = 2; lane <= 65; lane++) begin : lanes
     writer u_writer(.din(data), .dout(result[lane]));
   end
   always_comb begin
@@ -171,6 +171,13 @@ endmodule
         })
         with closing(sqlite3.connect(Path(self.cfg['cache'])/'design.sqlite')) as db:
             db.row_factory = sqlite3.Row
+            queries = []
+            result_id = self.symbol('result')['id']
+            db.set_trace_callback(queries.append)
+            selected = yard.trace_query(db, result_id, direct=True, indices=[5])
+            db.set_trace_callback(None)
+            self.assertEqual({item['instance'] for item in drivers(selected)}, expected)
+            self.assertLess(len(queries), 20, 'unrelated lanes must not load statement templates')
             # A previously exported offline index has expressions but no arrayWrites.
             db.execute("update statements set payload=json_remove(payload,'$.arrayWrites')")
             legacy = yard.trace_query(db, self.symbol('result')['id'], direct=True, indices=[5])

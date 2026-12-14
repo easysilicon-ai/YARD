@@ -63,7 +63,7 @@ Open **http://127.0.0.1:1420**, click **Open / Index** (`examples/demo/yard.json
 
 ### 2. Remote Server Debugging (Zero Local Files · No X11/VNC)
 
-All design data (`design.sqlite`, `bindings.sqlite`, and `.fst`/`.vcd` waveforms) stays on your Linux EDA server — your local laptop needs **no RTL checkout, no database copy, no Verilator, and no X11/VNC server**:
+All design data (`design.sqlite`, `bindings-*.sqlite`, and `.fst`/`.vcd` waveforms) stays on your Linux EDA server — your local laptop needs **no RTL checkout, no database copy, no Verilator, and no X11/VNC server**:
 
 ```sh
 # On the Linux EDA server (where design.sqlite & waveforms live):
