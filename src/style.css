@@ -382,6 +382,8 @@ body.resizing-panes iframe {
   color: var(--fg-accent);
 }
 #tree {
+  font-size: calc(var(--ui-font-size) - 1px);
+  -webkit-font-smoothing: antialiased;
   height: var(--tree-height, 42%);
   overflow: auto;
   padding: 0 3px 4px;
@@ -391,8 +393,8 @@ body.resizing-panes iframe {
 .tree-row {
   display: flex;
   align-items: center;
-  height: 22px;
-  border-radius: 3px;
+  height: calc(1em + 6px);
+  border-radius: 2px;
   min-width: 0;
 }
 .tree-row:hover {
@@ -404,16 +406,18 @@ body.resizing-panes iframe {
 .tree-row button {
   border: 0;
   background: transparent;
-  padding: 2px 3px;
+  height: 100%;
+  padding: 0 2px;
   text-align: left;
-  font-size: var(--ui-font-size);
+  font-size: inherit;
+  font-weight: 400;
+  line-height: 1.2;
 }
-.expand {
+.tree-row .expand {
   color: var(--fg-muted);
-  width: 15px;
-  flex: 0 0 15px;
-  padding: 0 2px !important;
-  text-align: center !important;
+  flex: 0 0 14px;
+  padding: 0;
+  text-align: center;
 }
 .instance-label {
   flex: 1 1 auto;
@@ -422,8 +426,8 @@ body.resizing-panes iframe {
   text-overflow: ellipsis;
 }
 .tree-row small {
-  font-size: 10px;
-  color: var(--fg-subtle);
+  font-size: max(10px, 1em - 1px);
+  color: var(--fg-muted);
   margin-left: 4px;
   padding-right: 4px;
   flex: 0 0 auto;
@@ -433,7 +437,18 @@ body.resizing-panes iframe {
   white-space: nowrap;
 }
 .tree-children {
+  position: relative;
   padding-left: 10px;
+}
+.tree-children::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 1px;
+  background: var(--border-subtle);
+  pointer-events: none;
 }
 .symbols-title {
   border-top: 0;
